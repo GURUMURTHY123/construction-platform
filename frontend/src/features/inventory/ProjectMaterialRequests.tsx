@@ -1,6 +1,12 @@
-import { EmptyState } from '@/components/ui';
+import { MaterialRequestsPanel, REQUEST_FILTER_KEYS } from './components/MaterialRequestsPanel';
+import { useLocalListState } from './list-state';
 
-/** Placeholder: replaced by the Materials feature. */
-export function ProjectMaterialRequests(_props: { projectId: string }) {
-  return <EmptyState title="Materials" description="This section is being built." />;
+/**
+ * Material requests for one project, for embedding in the project page (Materials tab).
+ * Filters live in component state rather than the URL because the project page already owns the
+ * query string (its own tab and pagination).
+ */
+export function ProjectMaterialRequests({ projectId }: { projectId: string }) {
+  const state = useLocalListState(REQUEST_FILTER_KEYS);
+  return <MaterialRequestsPanel state={state} fixedProjectId={projectId} compact />;
 }
