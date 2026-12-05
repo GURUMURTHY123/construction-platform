@@ -2,6 +2,7 @@ import { PROJECT_TRANSITIONS } from '@site/contracts';
 import type {
   CreateProjectInput,
   ListProjectsQuery,
+  ProjectMemberDto,
   SetTeamInput,
   UpdateProjectInput,
 } from '@site/contracts';
@@ -127,7 +128,7 @@ export class ProjectService {
       payload: {
         id,
         version: updated.version,
-        changes: diffFields(current as any, updated as any, AUDITED_FIELDS),
+        changes: diffFields(current, updated, AUDITED_FIELDS),
       },
     });
     return updated;
@@ -161,6 +162,20 @@ export class ProjectService {
       },
     });
     return updated;
+  }
+
+  /** Team members with names, for assignee pickers and board headers. */
+  async members(user: AuthUser, id: string): Promise<ProjectMemberDto[]> {
+    const project = await this.get(user, id);
+    const ids = project.team.map((m) => m.userId);
+    const found = await this.users.findMany(scopeOf(user), { _id: { $in: ids } });
+    const byId = new Map(found.map((u) => [u.id, u]));
+    return project.team.flatMap((m) => {
+      const u = byId.get(m.userId);
+      return u
+        ? [{ userId: u.id, name: u.name, roleKey: u.roleKey, projectRole: m.projectRole }]
+        : [];
+    });
   }
 
   /** Fail fast with the current state when the client edited from an old copy. */

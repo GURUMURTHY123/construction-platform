@@ -6,3 +6,4 @@ export * from './organizations';
 export * from './roles';
 export * from './users';
 export * from './projects';
+export * from './tasks';

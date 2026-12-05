@@ -6,12 +6,14 @@ export interface FieldChange {
 
 /** The fields (from `fields`) whose values differ between two objects; used for audit trails. */
 export function diffFields(
-  before: Record<string, unknown>,
-  after: Record<string, unknown>,
+  before: object,
+  after: object,
   fields: readonly string[],
 ): FieldChange[] {
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const b = before as Record<string, unknown>;
+  const a = after as Record<string, unknown>;
+  const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
   return fields
-    .filter((field) => !same(before[field], after[field]))
-    .map((field) => ({ field, oldValue: before[field], newValue: after[field] }));
+    .filter((field) => !same(b[field], a[field]))
+    .map((field) => ({ field, oldValue: b[field], newValue: a[field] }));
 }

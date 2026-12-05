@@ -9,6 +9,7 @@ import { requestId } from './core/http/request-id';
 import { buildAuthRouter } from './modules/auth/auth.routes';
 import { buildOrganizationsRouter } from './modules/organizations/organizations.routes';
 import { buildPlanItemsRouter, buildProjectsRouter } from './modules/projects/projects.routes';
+import { buildTasksRouter } from './modules/tasks/tasks.routes';
 import { buildRolesRouter } from './modules/roles/roles.routes';
 import { buildUsersRouter } from './modules/users/users.routes';
 
@@ -34,6 +35,7 @@ export function createApp(container: Container) {
   api.use('/roles', auth, buildRolesRouter(container.controllers.roles));
   api.use('/users', auth, buildUsersRouter(container.controllers.users));
   api.use('/projects', auth, buildProjectsRouter(container.controllers.projects));
+  api.use('/tasks', auth, buildTasksRouter(container.controllers.tasks));
   api.use('/', auth, buildPlanItemsRouter(container.controllers.projects));
   app.use('/api/v1', api);
 

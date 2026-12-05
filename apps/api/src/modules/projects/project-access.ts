@@ -16,6 +16,7 @@ export interface ProjectAccess {
 /** Implemented by the contractors module: the projects a contractor is assigned to. */
 export interface ContractorAssignmentLookup {
   projectIdsForContractor(scope: TenantScope, contractorId: string): Promise<string[]>;
+  isAssigned(scope: TenantScope, contractorId: string, projectId: string): Promise<boolean>;
 }
 
 export class DbProjectAccess implements ProjectAccess {
@@ -49,5 +50,9 @@ export class DbProjectAccess implements ProjectAccess {
 export class NoAssignments implements ContractorAssignmentLookup {
   async projectIdsForContractor(): Promise<string[]> {
     return [];
+  }
+
+  async isAssigned(): Promise<boolean> {
+    return false;
   }
 }

@@ -8,6 +8,7 @@ import { InMemoryEventBus } from './infrastructure/events/in-memory-event-bus';
 import { AuthController } from './modules/auth/auth.controller';
 import { MongoSequenceGenerator } from './infrastructure/db/mongo-sequence-generator';
 import { DbProjectAccess, NoAssignments } from './modules/projects/project-access';
+import type { ContractorAssignmentLookup } from './modules/projects/project-access';
 import { PlanService } from './modules/projects/plan.service';
 import { ProjectController } from './modules/projects/projects.controller';
 import {
@@ -16,6 +17,12 @@ import {
   ProjectRepository,
 } from './modules/projects/projects.repository';
 import { ProjectService } from './modules/projects/projects.service';
+import { registerCommentCleanup } from './modules/tasks/comment-cleanup.subscriber';
+import { CommentService } from './modules/tasks/comments.service';
+import { TaskPolicy } from './modules/tasks/task-policy';
+import { TaskController } from './modules/tasks/tasks.controller';
+import { CommentRepository, TaskRepository } from './modules/tasks/tasks.repository';
+import { TaskService } from './modules/tasks/tasks.service';
 import { OrganizationController } from './modules/organizations/organizations.controller';
 import { OrganizationRepository } from './modules/organizations/organizations.repository';
 import { OrganizationService } from './modules/organizations/organizations.service';
@@ -30,6 +37,7 @@ import { RoleRepository } from './modules/roles/roles.repository';
 import { UserRepository } from './modules/users/users.repository';
 
 export interface ContainerOverrides {
+  assignments?: ContractorAssignmentLookup;
   bus?: EventBus;
   clock?: Clock;
   hasher?: PasswordHasher;
@@ -51,7 +59,10 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   const phases = new PhaseRepository();
   const milestones = new MilestoneRepository();
   const sequences = new MongoSequenceGenerator();
-  const projectAccess = new DbProjectAccess(projects, new NoAssignments());
+  const assignmentLookup = overrides.assignments ?? new NoAssignments();
+  const projectAccess = new DbProjectAccess(projects, assignmentLookup);
+  const taskRepository = new TaskRepository();
+  const commentRepository = new CommentRepository();
 
   const accessTokens = new AccessTokenService(env.JWT_ACCESS_SECRET, env.ACCESS_TOKEN_TTL);
   const refreshTokens = new RefreshTokenStore(env.REFRESH_TOKEN_TTL_DAYS, clock);
@@ -68,6 +79,21 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     bus,
   );
   const planService = new PlanService(projects, phases, milestones, projectAccess, bus);
+  const taskService = new TaskService(
+    taskRepository,
+    milestones,
+    projects,
+    users,
+    projectAccess,
+    assignmentLookup,
+    new TaskPolicy(),
+    bus,
+    clock,
+  );
+  const commentService = new CommentService(commentRepository, taskService, bus);
+
+  // Event subscribers: side effects that react to what services announce.
+  registerCommentCleanup(bus, commentRepository);
   const authService = new AuthService(
     users,
     hasher,
@@ -82,7 +108,16 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     clock,
     bus,
     hasher,
-    repositories: { users, roles, organizations, projects, phases, milestones },
+    repositories: {
+      users,
+      roles,
+      organizations,
+      projects,
+      phases,
+      milestones,
+      tasks: taskRepository,
+      comments: commentRepository,
+    },
     services: {
       auth: authService,
       permissionResolver,
@@ -91,6 +126,8 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       users: userService,
       projects: projectService,
       plan: planService,
+      tasks: taskService,
+      comments: commentService,
       projectAccess,
     },
     infrastructure: { accessTokens, refreshTokens },
@@ -100,6 +137,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       roles: new RoleController(roleService),
       users: new UserController(userService),
       projects: new ProjectController(projectService, planService),
+      tasks: new TaskController(taskService, commentService),
     },
   };
 }

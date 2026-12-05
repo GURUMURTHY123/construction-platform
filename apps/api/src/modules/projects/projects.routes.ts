@@ -25,6 +25,7 @@ export function buildProjectsRouter(c: ProjectController): Router {
   router.get('/:id', read, h(c.get));
   router.patch('/:id', write, validate({ body: updateProjectSchema }), h(c.update));
   router.put('/:id/team', write, validate({ body: setTeamSchema }), h(c.setTeam));
+  router.get('/:id/members', read, h(c.members));
   router.get('/:id/phases', read, h(c.listPhases));
   router.post('/:id/phases', write, validate({ body: createPhaseSchema }), h(c.createPhase));
   router.get('/:id/milestones', read, h(c.listMilestones));

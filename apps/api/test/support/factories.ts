@@ -143,3 +143,79 @@ export async function createProject(
     throw new Error(`createProject failed: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body as { id: string; code: string; version: number; team: Array<{ userId: string }> };
 }
+
+/** A project whose team is the manager and the engineer of `org`; the manager's token creates it. */
+export async function createTeamProject(
+  env: TestEnv,
+  org: OrgFixture,
+  over: Record<string, unknown> = {},
+) {
+  const project = await createProject(env, org.tokens.projectManager, over);
+  const res = await env
+    .http()
+    .put(`/api/v1/projects/${project.id}/team`)
+    .set(bearer(org.tokens.projectManager))
+    .send({
+      version: project.version,
+      team: [
+        { userId: org.users.projectManager.id, projectRole: 'MANAGER' },
+        { userId: org.users.siteEngineer.id, projectRole: 'ENGINEER' },
+      ],
+    });
+  if (res.status !== 200) throw new Error(`team failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as { id: string; version: number };
+}
+
+export async function createTask(
+  env: TestEnv,
+  token: string,
+  projectId: string,
+  over: Record<string, unknown> = {},
+) {
+  const res = await env
+    .http()
+    .post('/api/v1/tasks')
+    .set(bearer(token))
+    .send({ projectId, title: 'Pour foundation', ...over });
+  if (res.status !== 201)
+    throw new Error(`createTask failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as {
+    id: string;
+    version: number;
+    position: number;
+    status: string;
+    dependsOn: string[];
+    blockedBy: string[];
+  };
+}
+
+/** Assignments the test controls directly (the real contractors module arrives in a later task). */
+export class FakeAssignments {
+  readonly assigned = new Set<string>();
+  assign(contractorId: string, projectId: string) {
+    this.assigned.add(`${contractorId}:${projectId}`);
+  }
+  async projectIdsForContractor(_scope: unknown, contractorId: string) {
+    return [...this.assigned]
+      .filter((k) => k.startsWith(`${contractorId}:`))
+      .map((k) => k.split(':')[1]!);
+  }
+  async isAssigned(_scope: unknown, contractorId: string, projectId: string) {
+    return this.assigned.has(`${contractorId}:${projectId}`);
+  }
+}
+
+/** A contractor login linked to a contractor profile id. */
+export async function createContractorLogin(
+  env: TestEnv,
+  organizationId: string,
+  contractorId: string,
+) {
+  const user = await createUserWithRole(env, {
+    organizationId,
+    roleKey: 'CONTRACTOR',
+    contractorId,
+  });
+  const res = await login(env, user.email);
+  return { user, token: res.body.accessToken as string };
+}

@@ -45,6 +45,10 @@ export class ProjectController {
     res.json(toProjectDto(await this.projects.setTeam(user, req.params.id!, req.body), user));
   };
 
+  members = async (req: Request, res: Response) => {
+    res.json(await this.projects.members(requireUser(req), req.params.id!));
+  };
+
   // phases
   listPhases = async (req: Request, res: Response) => {
     res.json((await this.plan.listPhases(requireUser(req), req.params.id!)).map(toPhaseDto));
