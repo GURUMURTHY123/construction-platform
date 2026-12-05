@@ -1,0 +1,105 @@
+import type { Model } from 'mongoose';
+import { notFound } from './errors';
+import { isValidId } from './ids';
+import { toPage } from './pagination';
+import type { Page, PageRequest } from './pagination';
+import type { TenantScope } from './tenancy';
+
+type Plain<T> = T & { id: string };
+
+/* The base class is generic over the plain shape; the concrete Mongoose model type is erased here on purpose. */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+/**
+ * Base class for every repository of tenant-owned data. Each method takes a TenantScope and always adds
+ * `organizationId` to the filter, so isolation does not depend on every caller remembering it.
+ * Results are plain objects with `id` (string) instead of `_id`.
+ */
+export abstract class TenantRepository<T extends object> {
+  protected constructor(protected readonly model: Model<any>) {}
+
+  protected scoped(scope: TenantScope, filter: object = {}): Record<string, unknown> {
+    return { ...filter, organizationId: scope.organizationId };
+  }
+
+  protected toPlain(doc: any): Plain<T> | null {
+    if (!doc) return null;
+    const { _id, __v, ...rest } = doc;
+    return { id: String(_id), ...rest } as Plain<T>;
+  }
+
+  async findById(scope: TenantScope, id: string): Promise<Plain<T> | null> {
+    if (!isValidId(id)) return null;
+    return this.toPlain(await this.model.findOne(this.scoped(scope, { _id: id })).lean());
+  }
+
+  /** Like findById but throws a 404 naming the resource. */
+  async getOrThrow(scope: TenantScope, id: string, label: string): Promise<Plain<T>> {
+    const found = await this.findById(scope, id);
+    if (!found) throw notFound(label);
+    return found;
+  }
+
+  async findOne(scope: TenantScope, filter: object): Promise<Plain<T> | null> {
+    return this.toPlain(await this.model.findOne(this.scoped(scope, filter)).lean());
+  }
+
+  async findMany(scope: TenantScope, filter: object, sort: Record<string, 1 | -1> = { _id: 1 }) {
+    const rows = await this.model.find(this.scoped(scope, filter)).sort(sort).lean();
+    return rows.map((row) => this.toPlain(row) as Plain<T>);
+  }
+
+  async count(scope: TenantScope, filter: object = {}): Promise<number> {
+    return this.model.countDocuments(this.scoped(scope, filter));
+  }
+
+  async page(scope: TenantScope, filter: object, req: PageRequest): Promise<Page<Plain<T>>> {
+    const where = this.scoped(scope, filter);
+    // `_id` is a tiebreaker so pages never overlap or skip rows when the sort field has duplicates.
+    const sort = { ...req.sort, _id: 1 as const };
+    const [rows, total] = await Promise.all([
+      this.model
+        .find(where)
+        .sort(sort)
+        .skip((req.page - 1) * req.limit)
+        .limit(req.limit)
+        .lean(),
+      this.model.countDocuments(where),
+    ]);
+    return toPage(
+      rows.map((row) => this.toPlain(row) as Plain<T>),
+      total,
+      req,
+    );
+  }
+
+  async insert(scope: TenantScope, data: object): Promise<Plain<T>> {
+    // organizationId comes last so a caller can never choose another tenant.
+    const created = await this.model.create({ ...data, organizationId: scope.organizationId });
+    return this.toPlain(created.toObject()) as Plain<T>;
+  }
+
+  async deleteById(scope: TenantScope, id: string): Promise<boolean> {
+    if (!isValidId(id)) return false;
+    const result = await this.model.deleteOne(this.scoped(scope, { _id: id }));
+    return result.deletedCount === 1;
+  }
+
+  /** Optimistic update: succeeds only when the stored version still equals `version`. */
+  async updateVersioned(
+    scope: TenantScope,
+    id: string,
+    version: number,
+    patch: object,
+  ): Promise<Plain<T> | null> {
+    if (!isValidId(id)) return null;
+    const updated = await this.model
+      .findOneAndUpdate(
+        this.scoped(scope, { _id: id, version }),
+        { $set: patch, $inc: { version: 1 } },
+        { new: true },
+      )
+      .lean();
+    return this.toPlain(updated);
+  }
+}
