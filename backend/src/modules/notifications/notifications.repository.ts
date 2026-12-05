@@ -1,8 +1,8 @@
-import { isValidId } from '../../core/ids';
-import { toPage } from '../../core/pagination';
-import type { Page, PageRequest } from '../../core/pagination';
-import type { TenantScope } from '../../core/tenancy';
-import { TenantRepository } from '../../core/tenant-repository';
+import { isValidId } from '../../common/ids';
+import { toPage } from '../../common/pagination';
+import type { Page, PageRequest } from '../../common/pagination';
+import type { TenantScope } from '../../common/tenancy';
+import { TenantRepository } from '../../common/tenant-repository';
 import { NotificationModel } from './notifications.schema';
 import type { NotificationDoc } from './notifications.schema';
 

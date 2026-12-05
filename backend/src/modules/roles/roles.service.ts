@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { MODULES, ROLE_KEYS, ROLE_LABELS, SYSTEM_ROLE_PERMISSIONS } from '@site/shared';
 import type { CreateRoleInput, PermissionMap, RoleKey, UpdateRoleInput } from '@site/shared';
-import { conflict, unprocessable } from '../../core/errors';
-import type { Page, PageRequest } from '../../core/pagination';
-import type { TenantScope } from '../../core/tenancy';
+import { conflict, unprocessable } from '../../common/errors';
+import type { Page, PageRequest } from '../../common/pagination';
+import type { TenantScope } from '../../common/tenancy';
 import type { UserRepository } from '../users/users.repository';
 import type { Role, RoleRepository } from './roles.repository';
 

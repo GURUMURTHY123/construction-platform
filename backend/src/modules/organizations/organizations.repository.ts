@@ -1,6 +1,6 @@
-import { isValidId } from '../../core/ids';
-import { toPage } from '../../core/pagination';
-import type { Page, PageRequest } from '../../core/pagination';
+import { isValidId } from '../../common/ids';
+import { toPage } from '../../common/pagination';
+import type { Page, PageRequest } from '../../common/pagination';
 import { OrganizationModel } from './organizations.schema';
 import type { OrganizationDoc } from './organizations.schema';
 

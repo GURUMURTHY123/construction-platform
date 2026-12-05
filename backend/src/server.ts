@@ -2,8 +2,8 @@ import { createServer } from 'node:http';
 import { createApp } from './app';
 import { loadEnv } from './config/env';
 import { buildContainer } from './container';
-import { connectDb, disconnectDb } from './infrastructure/db/connect';
-import { ensureIndexes } from './infrastructure/db/indexes';
+import { connectDb, disconnectDb } from './database/connect';
+import { ensureIndexes } from './database/indexes';
 
 async function main() {
   const env = loadEnv();

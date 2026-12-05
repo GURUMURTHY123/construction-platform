@@ -1,8 +1,8 @@
 import type { ListUsersQuery } from '@site/shared';
 import type { Request, Response } from 'express';
-import { requireUser } from '../../core/context';
-import { toPageRequest } from '../../core/pagination';
-import { scopeOf } from '../../core/tenancy';
+import { requireUser } from '../../common/context';
+import { toPageRequest } from '../../common/pagination';
+import { scopeOf } from '../../common/tenancy';
 import { toUserDto } from './users.mapper';
 import type { UserService } from './users.service';
 

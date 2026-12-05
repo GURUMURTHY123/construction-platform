@@ -1,7 +1,7 @@
-import type { AuthUser } from '../../core/context';
-import type { EventBus } from '../../core/events';
-import type { Page, PageRequest } from '../../core/pagination';
-import { scopeOf } from '../../core/tenancy';
+import type { AuthUser } from '../../common/context';
+import type { EventBus } from '../../common/events';
+import type { Page, PageRequest } from '../../common/pagination';
+import { scopeOf } from '../../common/tenancy';
 import { toCommentDto } from './tasks.mapper';
 import type { Comment, CommentRepository } from './tasks.repository';
 import type { MutationMeta, TaskService } from './tasks.service';

@@ -1,4 +1,4 @@
-import type { Clock } from '../../core/ports';
+import type { Clock } from '../../common/ports';
 import type { NotificationService } from './notifications.service';
 import { TaskModel } from '../tasks/tasks.schema';
 import { MilestoneModel } from '../projects/plan.schema';

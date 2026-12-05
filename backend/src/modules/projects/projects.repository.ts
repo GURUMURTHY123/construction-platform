@@ -1,4 +1,4 @@
-import { TenantRepository } from '../../core/tenant-repository';
+import { TenantRepository } from '../../common/tenant-repository';
 import { MilestoneModel, PhaseModel } from './plan.schema';
 import type { MilestoneDoc, PhaseDoc } from './plan.schema';
 import { ProjectModel } from './projects.schema';

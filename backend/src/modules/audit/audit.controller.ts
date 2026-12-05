@@ -1,7 +1,7 @@
 import type { ListAuditLogsQuery } from '@site/shared';
 import type { Request, Response } from 'express';
-import { requireUser } from '../../core/context';
-import { toPageRequest } from '../../core/pagination';
+import { requireUser } from '../../common/context';
+import { toPageRequest } from '../../common/pagination';
 import { toAuditLogDto } from './audit.mapper';
 import type { AuditService } from './audit.service';
 

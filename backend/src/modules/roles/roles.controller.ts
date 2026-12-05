@@ -1,8 +1,8 @@
 import type { PaginationQuery } from '@site/shared';
 import type { Request, Response } from 'express';
-import { toPageRequest } from '../../core/pagination';
-import { requireUser } from '../../core/context';
-import { scopeOf } from '../../core/tenancy';
+import { toPageRequest } from '../../common/pagination';
+import { requireUser } from '../../common/context';
+import { scopeOf } from '../../common/tenancy';
 import { toRoleDto } from './roles.mapper';
 import type { RoleService } from './roles.service';
 

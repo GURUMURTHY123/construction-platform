@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import type { RequestHandler } from 'express';
 import { loginSchema, refreshSchema } from '@site/shared';
-import { asyncHandler } from '../../core/http/async-handler';
-import { validate } from '../../core/http/validate';
+import { asyncHandler } from '../../common/http/async-handler';
+import { validate } from '../../common/http/validate';
 import type { AuthController } from './auth.controller';
 
 export function buildAuthRouter(controller: AuthController, authenticate: RequestHandler): Router {

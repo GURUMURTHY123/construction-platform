@@ -1,7 +1,7 @@
 import type { ListAuditLogsQuery } from '@site/shared';
-import type { AuthUser } from '../../core/context';
-import type { Page, PageRequest } from '../../core/pagination';
-import { scopeOf } from '../../core/tenancy';
+import type { AuthUser } from '../../common/context';
+import type { Page, PageRequest } from '../../common/pagination';
+import { scopeOf } from '../../common/tenancy';
 import type { ProjectAccess } from '../projects/project-access';
 import type { AuditLog, AuditRepository } from './audit.repository';
 

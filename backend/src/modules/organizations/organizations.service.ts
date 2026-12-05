@@ -1,7 +1,7 @@
 import type { CreateOrganizationInput, UpdateOrganizationInput } from '@site/shared';
-import { conflict, notFound } from '../../core/errors';
-import type { Page, PageRequest } from '../../core/pagination';
-import type { PasswordHasher } from '../../core/ports';
+import { conflict, notFound } from '../../common/errors';
+import type { Page, PageRequest } from '../../common/pagination';
+import type { PasswordHasher } from '../../common/ports';
 import { RoleModel } from '../roles/roles.schema';
 import type { RoleService } from '../roles/roles.service';
 import { UserModel } from '../users/users.schema';

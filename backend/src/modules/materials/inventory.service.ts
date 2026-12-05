@@ -1,7 +1,7 @@
 import type { MovementType } from '@site/shared';
-import { conflict, notFound, unprocessable } from '../../core/errors';
-import type { EventBus } from '../../core/events';
-import type { TenantScope } from '../../core/tenancy';
+import { conflict, notFound, unprocessable } from '../../common/errors';
+import type { EventBus } from '../../common/events';
+import type { TenantScope } from '../../common/tenancy';
 import { toMaterialDto } from './materials.mapper';
 import type {
   Material,

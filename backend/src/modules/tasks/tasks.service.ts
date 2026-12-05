@@ -6,15 +6,15 @@ import type {
   TaskStatus,
   UpdateTaskInput,
 } from '@site/shared';
-import type { AuthUser } from '../../core/context';
-import { diffFields } from '../../core/diff';
-import { conflict, unprocessable } from '../../core/errors';
-import type { EventBus } from '../../core/events';
-import type { Page, PageRequest } from '../../core/pagination';
-import type { Clock } from '../../core/ports';
-import { textFilter } from '../../core/search';
-import { scopeOf } from '../../core/tenancy';
-import type { TenantScope } from '../../core/tenancy';
+import type { AuthUser } from '../../common/context';
+import { diffFields } from '../../common/diff';
+import { conflict, unprocessable } from '../../common/errors';
+import type { EventBus } from '../../common/events';
+import type { Page, PageRequest } from '../../common/pagination';
+import type { Clock } from '../../common/ports';
+import { textFilter } from '../../common/search';
+import { scopeOf } from '../../common/tenancy';
+import type { TenantScope } from '../../common/tenancy';
 import type { ContractorAssignmentLookup, ProjectAccess } from '../projects/project-access';
 import type { MilestoneRepository, ProjectRepository } from '../projects/projects.repository';
 import type { UserRepository } from '../users/users.repository';

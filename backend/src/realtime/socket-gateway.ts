@@ -1,11 +1,11 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
 import type { Socket } from 'socket.io';
-import type { AuthUser } from '../../core/context';
-import { AppError } from '../../core/errors';
-import { isValidId } from '../../core/ids';
-import type { ProjectAccess } from '../../modules/projects/project-access';
-import type { AccessTokenService } from '../auth/access-token-service';
+import type { AuthUser } from '../common/context';
+import { AppError } from '../common/errors';
+import { isValidId } from '../common/ids';
+import type { ProjectAccess } from '../modules/projects/project-access';
+import type { AccessTokenService } from '../modules/auth/access-token-service';
 import { rooms } from './emitter';
 import type { RealtimeEmitter } from './emitter';
 

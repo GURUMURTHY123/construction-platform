@@ -1,10 +1,10 @@
 import type { CreateUserInput, ListUsersQuery, UpdateUserInput } from '@site/shared';
-import type { AuthUser } from '../../core/context';
-import { conflict, notFound, unprocessable } from '../../core/errors';
-import type { Page, PageRequest } from '../../core/pagination';
-import type { PasswordHasher } from '../../core/ports';
-import { textFilter } from '../../core/search';
-import type { TenantScope } from '../../core/tenancy';
+import type { AuthUser } from '../../common/context';
+import { conflict, notFound, unprocessable } from '../../common/errors';
+import type { Page, PageRequest } from '../../common/pagination';
+import type { PasswordHasher } from '../../common/ports';
+import { textFilter } from '../../common/search';
+import type { TenantScope } from '../../common/tenancy';
 import type { RoleRepository } from '../roles/roles.repository';
 import type { User, UserRepository } from './users.repository';
 

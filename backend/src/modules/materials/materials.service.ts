@@ -7,13 +7,13 @@ import type {
   ReceiveStockInput,
   UpdateMaterialInput,
 } from '@site/shared';
-import type { AuthUser } from '../../core/context';
-import { diffFields } from '../../core/diff';
-import { conflict } from '../../core/errors';
-import type { EventBus } from '../../core/events';
-import type { Page, PageRequest } from '../../core/pagination';
-import { textFilter } from '../../core/search';
-import { scopeOf } from '../../core/tenancy';
+import type { AuthUser } from '../../common/context';
+import { diffFields } from '../../common/diff';
+import { conflict } from '../../common/errors';
+import type { EventBus } from '../../common/events';
+import type { Page, PageRequest } from '../../common/pagination';
+import { textFilter } from '../../common/search';
+import { scopeOf } from '../../common/tenancy';
 import type { InventoryService } from './inventory.service';
 import { toMaterialDto } from './materials.mapper';
 import type {

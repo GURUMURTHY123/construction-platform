@@ -1,6 +1,6 @@
 import type { PaginationQuery } from '@site/shared';
 import type { Request, Response } from 'express';
-import { toPageRequest } from '../../core/pagination';
+import { toPageRequest } from '../../common/pagination';
 import { toOrganizationDto } from './organizations.mapper';
 import type { OrganizationService } from './organizations.service';
 

@@ -1,4 +1,4 @@
-import { MaterialModel } from '../../modules/materials/materials.schema';
+import { MaterialModel } from '../modules/materials/materials.schema';
 
 /**
  * Database-level guard, the Mongo equivalent of a SQL CHECK constraint. Even a bug in the application, or

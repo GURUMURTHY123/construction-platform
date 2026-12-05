@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { listNotificationsQuerySchema } from '@site/shared';
-import { asyncHandler as h } from '../../core/http/async-handler';
-import { validate } from '../../core/http/validate';
+import { asyncHandler as h } from '../../common/http/async-handler';
+import { validate } from '../../common/http/validate';
 import type { NotificationController } from './notifications.controller';
 
 /** No module permission: every signed-in user has notifications, and each sees only their own. */

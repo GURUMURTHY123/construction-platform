@@ -1,8 +1,8 @@
 /* Event payloads are shaped by whichever service published them; this file reads them defensively. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { EventType } from '@site/shared';
-import type { FieldChange } from '../../core/diff';
-import type { DomainEvent } from '../../core/events';
+import type { FieldChange } from '../../common/diff';
+import type { DomainEvent } from '../../common/events';
 
 /**
  * How each important event is written into the audit trail: what kind of thing it is about, which one,

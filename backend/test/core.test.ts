@@ -4,14 +4,14 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { loadEnv } from '../src/config/env';
-import { AppError, conflict, notFound } from '../src/core/errors';
-import { asyncHandler } from '../src/core/http/async-handler';
-import { errorHandler } from '../src/core/http/error-handler';
-import { requestId } from '../src/core/http/request-id';
-import { validate } from '../src/core/http/validate';
-import { toPageRequest } from '../src/core/pagination';
-import { TenantRepository } from '../src/core/tenant-repository';
-import { InMemoryEventBus } from '../src/infrastructure/events/in-memory-event-bus';
+import { AppError, conflict, notFound } from '../src/common/errors';
+import { asyncHandler } from '../src/common/http/async-handler';
+import { errorHandler } from '../src/common/http/error-handler';
+import { requestId } from '../src/common/http/request-id';
+import { validate } from '../src/common/http/validate';
+import { toPageRequest } from '../src/common/pagination';
+import { TenantRepository } from '../src/common/tenant-repository';
+import { InMemoryEventBus } from '../src/common/in-memory-event-bus';
 import { connectTestDb } from './support/test-db';
 
 const goodEnv = {

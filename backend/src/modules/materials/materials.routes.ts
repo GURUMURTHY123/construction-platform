@@ -7,9 +7,9 @@ import {
   receiveStockSchema,
   updateMaterialSchema,
 } from '@site/shared';
-import { asyncHandler as h } from '../../core/http/async-handler';
-import { requirePermission } from '../../core/http/require-permission';
-import { validate } from '../../core/http/validate';
+import { asyncHandler as h } from '../../common/http/async-handler';
+import { requirePermission } from '../../common/http/require-permission';
+import { validate } from '../../common/http/validate';
 import type { MaterialController } from './materials.controller';
 
 const read = requirePermission('inventory', 'VIEW');

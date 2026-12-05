@@ -1,6 +1,6 @@
 import { levelAtLeast } from '@site/shared';
-import type { AuthUser } from '../../core/context';
-import { forbidden, notFound } from '../../core/errors';
+import type { AuthUser } from '../../common/context';
+import { forbidden, notFound } from '../../common/errors';
 import type { Task } from './tasks.repository';
 
 /**

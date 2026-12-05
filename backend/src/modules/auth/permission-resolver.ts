@@ -1,6 +1,6 @@
 import { MODULES, SYSTEM_ROLE_PERMISSIONS } from '@site/shared';
 import type { PermissionMap } from '@site/shared';
-import type { AuthUser } from '../../core/context';
+import type { AuthUser } from '../../common/context';
 import type { RoleRepository } from '../roles/roles.repository';
 import type { User } from '../users/users.repository';
 

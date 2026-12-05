@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { Clock } from '../../core/ports';
-import { unauthorized } from '../../core/errors';
+import type { Clock } from '../../common/ports';
+import { unauthorized } from '../../common/errors';
 import { RefreshTokenModel } from './refresh-token.schema';
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');

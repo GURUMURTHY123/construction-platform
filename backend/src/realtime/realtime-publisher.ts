@@ -1,5 +1,5 @@
 import { ORG_ROOM_EVENTS, PROJECT_ROOM_EVENTS } from '@site/shared';
-import type { DomainEvent, EventBus } from '../../core/events';
+import type { DomainEvent, EventBus } from '../common/events';
 import { rooms } from './emitter';
 import type { RealtimeEmitter } from './emitter';
 

@@ -8,9 +8,9 @@ import {
   setDependenciesSchema,
   updateTaskSchema,
 } from '@site/shared';
-import { asyncHandler as h } from '../../core/http/async-handler';
-import { requirePermission } from '../../core/http/require-permission';
-import { validate } from '../../core/http/validate';
+import { asyncHandler as h } from '../../common/http/async-handler';
+import { requirePermission } from '../../common/http/require-permission';
+import { validate } from '../../common/http/validate';
 import type { TaskController } from './tasks.controller';
 
 const read = requirePermission('tasks', 'VIEW');

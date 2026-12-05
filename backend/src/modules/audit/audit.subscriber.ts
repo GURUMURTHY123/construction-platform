@@ -1,4 +1,4 @@
-import type { EventBus } from '../../core/events';
+import type { EventBus } from '../../common/events';
 import type { UserRepository } from '../users/users.repository';
 import { AUDIT_DESCRIPTORS } from './audit-descriptors';
 import type { AuditRepository } from './audit.repository';

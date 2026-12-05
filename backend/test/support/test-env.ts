@@ -3,8 +3,8 @@ import { createApp } from '../../src/app';
 import { loadEnv } from '../../src/config/env';
 import { buildContainer } from '../../src/container';
 import type { ContainerOverrides } from '../../src/container';
-import { BcryptHasher } from '../../src/infrastructure/auth/bcrypt-hasher';
-import { ensureIndexes } from '../../src/infrastructure/db/indexes';
+import { BcryptHasher } from '../../src/modules/auth/bcrypt-hasher';
+import { ensureIndexes } from '../../src/database/indexes';
 import { connectTestDb } from './test-db';
 
 export const TEST_PASSWORD = 'Passw0rd!';

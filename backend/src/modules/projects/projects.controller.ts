@@ -1,7 +1,7 @@
 import type { ListProjectsQuery } from '@site/shared';
 import type { Request, Response } from 'express';
-import { requireUser } from '../../core/context';
-import { toPageRequest } from '../../core/pagination';
+import { requireUser } from '../../common/context';
+import { toPageRequest } from '../../common/pagination';
 import { toMilestoneDto, toPhaseDto, toProjectDto } from './projects.mapper';
 import type { PlanService } from './plan.service';
 import type { ProjectService } from './projects.service';

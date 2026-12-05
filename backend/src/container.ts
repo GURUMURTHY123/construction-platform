@@ -1,10 +1,10 @@
 import type { Env } from './config/env';
-import { systemClock } from './core/ports';
-import type { Clock, PasswordHasher } from './core/ports';
-import type { EventBus } from './core/events';
-import { AccessTokenService } from './infrastructure/auth/access-token-service';
-import { BcryptHasher } from './infrastructure/auth/bcrypt-hasher';
-import { InMemoryEventBus } from './infrastructure/events/in-memory-event-bus';
+import { systemClock } from './common/ports';
+import type { Clock, PasswordHasher } from './common/ports';
+import type { EventBus } from './common/events';
+import { AccessTokenService } from './modules/auth/access-token-service';
+import { BcryptHasher } from './modules/auth/bcrypt-hasher';
+import { InMemoryEventBus } from './common/in-memory-event-bus';
 import { AuthController } from './modules/auth/auth.controller';
 import { AuditController } from './modules/audit/audit.controller';
 import { AuditRepository } from './modules/audit/audit.repository';
@@ -23,9 +23,9 @@ import {
   StockMovementRepository,
 } from './modules/materials/materials.repository';
 import { MaterialService } from './modules/materials/materials.service';
-import { registerRealtimePublisher } from './infrastructure/realtime/realtime-publisher';
-import { SocketGateway } from './infrastructure/realtime/socket-gateway';
-import { MongoSequenceGenerator } from './infrastructure/db/mongo-sequence-generator';
+import { registerRealtimePublisher } from './realtime/realtime-publisher';
+import { SocketGateway } from './realtime/socket-gateway';
+import { MongoSequenceGenerator } from './database/mongo-sequence-generator';
 import { DbProjectAccess, NoAssignments } from './modules/projects/project-access';
 import type { ContractorAssignmentLookup } from './modules/projects/project-access';
 import { PlanService } from './modules/projects/plan.service';

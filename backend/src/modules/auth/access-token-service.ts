@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import type { PermissionMap } from '@site/shared';
-import type { AuthUser } from '../../core/context';
-import { unauthorized } from '../../core/errors';
+import type { AuthUser } from '../../common/context';
+import { unauthorized } from '../../common/errors';
 
 interface Claims {
   sub: string;

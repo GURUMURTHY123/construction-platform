@@ -1,5 +1,5 @@
-import { TenantRepository } from '../../core/tenant-repository';
-import type { TenantScope } from '../../core/tenancy';
+import { TenantRepository } from '../../common/tenant-repository';
+import type { TenantScope } from '../../common/tenancy';
 import { CommentModel, TaskModel } from './tasks.schema';
 import type { CommentDoc, TaskDoc } from './tasks.schema';
 

@@ -1,6 +1,6 @@
-import { isValidId } from '../../core/ids';
-import type { TenantScope } from '../../core/tenancy';
-import { TenantRepository } from '../../core/tenant-repository';
+import { isValidId } from '../../common/ids';
+import type { TenantScope } from '../../common/tenancy';
+import { TenantRepository } from '../../common/tenant-repository';
 import { MaterialModel, StockMovementModel } from './materials.schema';
 import type { MaterialDoc, StockMovementDoc } from './materials.schema';
 

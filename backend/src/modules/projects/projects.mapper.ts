@@ -1,6 +1,6 @@
 import { levelAtLeast } from '@site/shared';
 import type { MilestoneDto, PhaseDto, ProjectDto } from '@site/shared';
-import type { AuthUser } from '../../core/context';
+import type { AuthUser } from '../../common/context';
 import type { Milestone, Phase, Project } from './projects.repository';
 
 /** Budget is shown only to callers whose role may see budgets. */

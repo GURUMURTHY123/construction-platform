@@ -1,6 +1,6 @@
 import mongoose, { Schema } from 'mongoose';
 import type { Model } from 'mongoose';
-import type { SequenceGenerator } from '../../core/ports';
+import type { SequenceGenerator } from '../common/ports';
 
 interface CounterDoc {
   organizationId: string;

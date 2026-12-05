@@ -1,7 +1,7 @@
 import type { ListTasksQuery, PaginationQuery } from '@site/shared';
 import type { Request, Response } from 'express';
-import { requireUser } from '../../core/context';
-import { toPageRequest } from '../../core/pagination';
+import { requireUser } from '../../common/context';
+import { toPageRequest } from '../../common/pagination';
 import type { CommentService } from './comments.service';
 import { toCommentDto, toTaskDto } from './tasks.mapper';
 import type { MutationMeta, TaskService } from './tasks.service';

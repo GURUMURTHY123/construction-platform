@@ -1,5 +1,5 @@
 import type { EventType } from '@site/shared';
-import type { DomainEvent, EventBus } from '../../core/events';
+import type { DomainEvent, EventBus } from './events';
 
 type Handler = (event: DomainEvent) => Promise<void> | void;
 

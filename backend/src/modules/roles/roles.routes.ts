@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { createRoleSchema, listRolesQuerySchema, updateRoleSchema } from '@site/shared';
-import { asyncHandler } from '../../core/http/async-handler';
-import { requirePermission } from '../../core/http/require-permission';
-import { validate } from '../../core/http/validate';
+import { asyncHandler } from '../../common/http/async-handler';
+import { requirePermission } from '../../common/http/require-permission';
+import { validate } from '../../common/http/validate';
 import type { RoleController } from './roles.controller';
 
 export function buildRolesRouter(c: RoleController): Router {

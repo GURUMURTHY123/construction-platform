@@ -12,7 +12,7 @@ import {
   createTeamProject,
   newId,
 } from './support/factories';
-import { AccessTokenService } from '../src/infrastructure/auth/access-token-service';
+import { AccessTokenService } from '../src/modules/auth/access-token-service';
 import { startTestEnv } from './support/test-env';
 import type { OrgFixture } from './support/factories';
 import type { TestEnv } from './support/test-env';

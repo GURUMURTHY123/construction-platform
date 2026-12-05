@@ -1,7 +1,7 @@
 import type { ListNotificationsQuery } from '@site/shared';
 import type { Request, Response } from 'express';
-import { requireUser } from '../../core/context';
-import { toPageRequest } from '../../core/pagination';
+import { requireUser } from '../../common/context';
+import { toPageRequest } from '../../common/pagination';
 import { toNotificationDto } from './notifications.mapper';
 import type { NotificationService } from './notifications.service';
 

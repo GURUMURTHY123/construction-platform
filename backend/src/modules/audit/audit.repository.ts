@@ -1,4 +1,4 @@
-import { TenantRepository } from '../../core/tenant-repository';
+import { TenantRepository } from '../../common/tenant-repository';
 import { AuditLogModel } from './audit.schema';
 import type { AuditLogDoc } from './audit.schema';
 

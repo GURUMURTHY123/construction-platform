@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import type { PasswordHasher } from '../../core/ports';
+import type { PasswordHasher } from '../../common/ports';
 
 export class BcryptHasher implements PasswordHasher {
   constructor(private readonly rounds = 10) {}

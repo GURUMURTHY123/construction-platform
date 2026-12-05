@@ -1,6 +1,6 @@
 import type { ExpenseCategory, ExpenseSource } from '@site/shared';
 import { roundMoney } from '@site/shared';
-import type { TenantScope } from '../../core/tenancy';
+import type { TenantScope } from '../../common/tenancy';
 import type { ExpenseRepository } from './expenses.repository';
 
 export interface ExpenseInput {

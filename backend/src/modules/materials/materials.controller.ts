@@ -1,7 +1,7 @@
 import type { ListMaterialsQuery, ListMovementsQuery } from '@site/shared';
 import type { Request, Response } from 'express';
-import { requireUser } from '../../core/context';
-import { toPageRequest } from '../../core/pagination';
+import { requireUser } from '../../common/context';
+import { toPageRequest } from '../../common/pagination';
 import { toMaterialDto, toMovementDto } from './materials.mapper';
 import type { MaterialService } from './materials.service';
 

@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import type { AuthTokens, SessionUser } from '@site/shared';
-import { unauthorized } from '../../core/errors';
-import type { PasswordHasher } from '../../core/ports';
-import type { AccessTokenService } from '../../infrastructure/auth/access-token-service';
+import { unauthorized } from '../../common/errors';
+import type { PasswordHasher } from '../../common/ports';
+import type { AccessTokenService } from './access-token-service';
 import type { UserRepository, User } from '../users/users.repository';
 import type { PermissionResolver } from './permission-resolver';
 import type { RefreshTokenStore } from './refresh-token-store';

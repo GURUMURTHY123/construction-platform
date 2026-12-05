@@ -4,9 +4,9 @@ import {
   listOrganizationsQuerySchema,
   updateOrganizationSchema,
 } from '@site/shared';
-import { asyncHandler } from '../../core/http/async-handler';
-import { requirePermission } from '../../core/http/require-permission';
-import { validate } from '../../core/http/validate';
+import { asyncHandler } from '../../common/http/async-handler';
+import { requirePermission } from '../../common/http/require-permission';
+import { validate } from '../../common/http/validate';
 import type { OrganizationController } from './organizations.controller';
 
 export function buildOrganizationsRouter(c: OrganizationController): Router {

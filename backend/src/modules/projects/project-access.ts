@@ -1,7 +1,7 @@
-import type { AuthUser } from '../../core/context';
-import { notFound } from '../../core/errors';
-import { scopeOf } from '../../core/tenancy';
-import type { TenantScope } from '../../core/tenancy';
+import type { AuthUser } from '../../common/context';
+import { notFound } from '../../common/errors';
+import { scopeOf } from '../../common/tenancy';
+import type { TenantScope } from '../../common/tenancy';
 import type { ProjectRepository } from './projects.repository';
 
 /**

@@ -4,10 +4,10 @@ import type {
   UpdateMilestoneInput,
   UpdatePhaseInput,
 } from '@site/shared';
-import type { AuthUser } from '../../core/context';
-import { conflict, unprocessable } from '../../core/errors';
-import type { EventBus } from '../../core/events';
-import { scopeOf } from '../../core/tenancy';
+import type { AuthUser } from '../../common/context';
+import { conflict, unprocessable } from '../../common/errors';
+import type { EventBus } from '../../common/events';
+import { scopeOf } from '../../common/tenancy';
 import type { ProjectAccess } from './project-access';
 import type {
   Milestone,

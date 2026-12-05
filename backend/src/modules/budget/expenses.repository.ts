@@ -1,4 +1,4 @@
-import { TenantRepository } from '../../core/tenant-repository';
+import { TenantRepository } from '../../common/tenant-repository';
 import { ExpenseModel } from './expenses.schema';
 import type { ExpenseDoc } from './expenses.schema';
 

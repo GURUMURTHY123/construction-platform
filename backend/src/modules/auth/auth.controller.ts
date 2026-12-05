@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { requireUser } from '../../core/context';
+import { requireUser } from '../../common/context';
 import type { AuthService } from './auth.service';
 
 export class AuthController {

@@ -1,14 +1,10 @@
-import type {
-  ListNotificationsQuery,
-  NotificationPriority,
-  NotificationType,
-} from '@site/shared';
-import type { AuthUser } from '../../core/context';
-import { notFound } from '../../core/errors';
-import type { EventBus } from '../../core/events';
-import type { Page, PageRequest } from '../../core/pagination';
-import type { Clock } from '../../core/ports';
-import { scopeOf } from '../../core/tenancy';
+import type { ListNotificationsQuery, NotificationPriority, NotificationType } from '@site/shared';
+import type { AuthUser } from '../../common/context';
+import { notFound } from '../../common/errors';
+import type { EventBus } from '../../common/events';
+import type { Page, PageRequest } from '../../common/pagination';
+import type { Clock } from '../../common/ports';
+import { scopeOf } from '../../common/tenancy';
 import { toNotificationDto } from './notifications.mapper';
 import type { Notification, NotificationRepository } from './notifications.repository';
 

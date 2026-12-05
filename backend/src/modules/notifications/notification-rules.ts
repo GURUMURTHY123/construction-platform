@@ -1,7 +1,7 @@
 /* Event payloads are shaped by whichever service published them; this file reads them defensively. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { EventType } from '@site/shared';
-import type { DomainEvent } from '../../core/events';
+import type { DomainEvent } from '../../common/events';
 import type { NotificationDraft } from './notifications.service';
 
 /**

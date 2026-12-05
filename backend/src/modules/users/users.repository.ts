@@ -1,5 +1,5 @@
-import { TenantRepository } from '../../core/tenant-repository';
-import { isValidId } from '../../core/ids';
+import { TenantRepository } from '../../common/tenant-repository';
+import { isValidId } from '../../common/ids';
 import { UserModel } from './users.schema';
 import type { UserDoc } from './users.schema';
 

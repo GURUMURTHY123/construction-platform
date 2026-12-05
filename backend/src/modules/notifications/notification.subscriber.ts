@@ -1,4 +1,4 @@
-import type { EventBus } from '../../core/events';
+import type { EventBus } from '../../common/events';
 import type { NotificationRule } from './notification-rules';
 import type { NotificationService } from './notifications.service';
 

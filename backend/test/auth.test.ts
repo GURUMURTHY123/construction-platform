@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Router } from 'express';
-import { authenticate } from '../src/core/http/authenticate';
-import { requirePermission } from '../src/core/http/require-permission';
-import { errorHandler } from '../src/core/http/error-handler';
+import { authenticate } from '../src/common/http/authenticate';
+import { requirePermission } from '../src/common/http/require-permission';
+import { errorHandler } from '../src/common/http/error-handler';
 import express from 'express';
 import request from 'supertest';
 import { RoleModel } from '../src/modules/roles/roles.schema';
