@@ -1,0 +1,33 @@
+/*
+ * Colours for the dashboard charts. Charts reference these with var(--dash-*), so they follow the
+ * theme instead of using fixed hex values in components. Status colours reuse the semantic tokens
+ * the task board already uses (neutral / info / warning / success); the category set is a
+ * colour-blind-friendly categorical palette with a lighter step for dark surfaces.
+ */
+:root {
+  --dash-status-todo: var(--ink-muted);
+  --dash-status-progress: var(--info);
+  --dash-status-review: var(--warning);
+  --dash-status-done: var(--success);
+
+  --dash-budget: #94a3b8; /* the budget is the reference bar, so it is a quiet grey */
+  --dash-actual: var(--info);
+  --dash-over: var(--danger);
+  --dash-progress: var(--success);
+
+  --dash-cat-1: #2a78d6; /* labour */
+  --dash-cat-2: #eb6834; /* material */
+  --dash-cat-3: #1baf7a; /* equipment */
+  --dash-cat-4: #eda100; /* subcontractor */
+  --dash-cat-5: #e87ba4; /* other */
+}
+
+[data-theme='dark'] {
+  --dash-budget: #64748b;
+
+  --dash-cat-1: #3987e5;
+  --dash-cat-2: #d95926;
+  --dash-cat-3: #199e70;
+  --dash-cat-4: #c98500;
+  --dash-cat-5: #d55181;
+}
