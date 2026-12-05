@@ -9,6 +9,11 @@ import type { RefreshTokenStore } from './refresh-token-store';
 
 const INVALID_CREDENTIALS = 'Invalid email or password';
 
+/** Narrow view of the organization module that authentication needs. */
+export interface OrganizationStatusLookup {
+  isActive(organizationId: string): Promise<boolean>;
+}
+
 export class AuthService {
   /** A real hash of a random string, made once with the same hasher, to equalise timing for unknown emails. */
   private dummyHash?: Promise<string>;
@@ -19,6 +24,7 @@ export class AuthService {
     private readonly resolver: PermissionResolver,
     private readonly access: AccessTokenService,
     private readonly refreshTokens: RefreshTokenStore,
+    private readonly organizations: OrganizationStatusLookup,
   ) {}
 
   async login(email: string, password: string): Promise<AuthTokens> {
@@ -27,14 +33,18 @@ export class AuthService {
     // A hash comparison runs even for unknown users to keep timing similar.
     const hash = user?.passwordHash ?? (await this.getDummyHash());
     const passwordOk = await this.hasher.verify(password, hash);
-    if (!user || !passwordOk || !user.isActive) throw unauthorized(INVALID_CREDENTIALS);
+    if (!user || !passwordOk || !user.isActive || !(await this.organizationActive(user))) {
+      throw unauthorized(INVALID_CREDENTIALS);
+    }
     return this.startSession(user);
   }
 
   async refresh(refreshToken: string): Promise<AuthTokens> {
     const { userId, familyId } = await this.refreshTokens.consume(refreshToken);
     const user = await this.users.findByIdForAuth(userId);
-    if (!user || !user.isActive) throw unauthorized('Session expired, please sign in again');
+    if (!user || !user.isActive || !(await this.organizationActive(user))) {
+      throw unauthorized('Session expired, please sign in again');
+    }
     return this.startSession(user, familyId);
   }
 
@@ -46,6 +56,10 @@ export class AuthService {
     const user = await this.users.findByIdForAuth(userId);
     if (!user || !user.isActive) throw unauthorized();
     return this.toSessionUser(user);
+  }
+
+  private async organizationActive(user: User): Promise<boolean> {
+    return user.organizationId === null || this.organizations.isActive(user.organizationId);
   }
 
   private getDummyHash(): Promise<string> {

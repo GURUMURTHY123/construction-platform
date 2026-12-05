@@ -58,3 +58,66 @@ export async function login(env: TestEnv, email: string, password: string = TEST
   const res = await env.http().post('/api/v1/auth/login').send({ email, password });
   return res;
 }
+
+export const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+
+export async function createSuperAdmin(env: TestEnv) {
+  const user = await createUserWithRole(env, { organizationId: null, roleKey: 'SUPER_ADMIN' });
+  const res = await login(env, user.email);
+  return { user, token: res.body.accessToken as string };
+}
+
+export interface OrgFixture {
+  organization: { id: string; name: string; slug: string };
+  users: Record<
+    'orgAdmin' | 'projectManager' | 'siteEngineer' | 'contractor',
+    Awaited<ReturnType<typeof createUserWithRole>>
+  >;
+  tokens: Record<'orgAdmin' | 'projectManager' | 'siteEngineer' | 'contractor', string>;
+}
+
+/**
+ * A real organization created through the service (so its four system roles exist), with one user per
+ * organization role and an access token for each.
+ */
+export async function createOrgWithUsers(env: TestEnv, slug: string): Promise<OrgFixture> {
+  const { organization, adminId } = await env.container.services.organizations.create({
+    name: `${slug} Construction`,
+    slug,
+    adminName: 'Org Admin',
+    adminEmail: `orgadmin@${slug}.test`,
+    adminPassword: TEST_PASSWORD,
+  });
+  const scope = { organizationId: organization.id };
+  const { users: repo, roles } = env.container.repositories;
+  const { hasher } = env.container;
+  const orgAdmin = (await repo.findById(scope, adminId))!;
+
+  const extra = async (key: RoleKey, email: string) => {
+    const role = (await roles.findOne(scope, { key }))!;
+    return repo.insert(scope, {
+      email,
+      name: key,
+      passwordHash: await hasher.hash(TEST_PASSWORD),
+      roleId: role.id,
+      roleKey: key,
+      contractorId: null,
+      isActive: true,
+    });
+  };
+  const projectManager = await extra('PROJECT_MANAGER', `pm@${slug}.test`);
+  const siteEngineer = await extra('SITE_ENGINEER', `engineer@${slug}.test`);
+  const contractor = await extra('CONTRACTOR', `contractor@${slug}.test`);
+
+  const token = async (email: string) => (await login(env, email)).body.accessToken as string;
+  return {
+    organization: { id: organization.id, name: organization.name, slug },
+    users: { orgAdmin, projectManager, siteEngineer, contractor },
+    tokens: {
+      orgAdmin: await token(orgAdmin.email),
+      projectManager: await token(projectManager.email),
+      siteEngineer: await token(siteEngineer.email),
+      contractor: await token(contractor.email),
+    },
+  };
+}

@@ -7,6 +7,9 @@ import { authenticate } from './core/http/authenticate';
 import { errorHandler } from './core/http/error-handler';
 import { requestId } from './core/http/request-id';
 import { buildAuthRouter } from './modules/auth/auth.routes';
+import { buildOrganizationsRouter } from './modules/organizations/organizations.routes';
+import { buildRolesRouter } from './modules/roles/roles.routes';
+import { buildUsersRouter } from './modules/users/users.routes';
 
 /** Builds the Express app from a container. No globals: tests build as many apps as they like. */
 export function createApp(container: Container) {
@@ -25,6 +28,10 @@ export function createApp(container: Container) {
 
   const api = express.Router();
   api.use('/auth', buildAuthRouter(container.controllers.auth, auth));
+  // Everything below requires a signed-in caller.
+  api.use('/organizations', auth, buildOrganizationsRouter(container.controllers.organizations));
+  api.use('/roles', auth, buildRolesRouter(container.controllers.roles));
+  api.use('/users', auth, buildUsersRouter(container.controllers.users));
   app.use('/api/v1', api);
 
   app.use((req, _res, next) => next(notFound(`Route ${req.method} ${req.path}`)));

@@ -30,6 +30,8 @@ const userSchema = new Schema<UserDoc>(
 );
 userSchema.index({ organizationId: 1, roleKey: 1 });
 userSchema.index({ organizationId: 1, name: 1 });
+// Equality on organizationId plus a text query: search never scans other tenants' rows.
+userSchema.index({ organizationId: 1, name: 'text', email: 'text' });
 
 export const UserModel: Model<UserDoc> =
   (mongoose.models.User as Model<UserDoc> | undefined) ??

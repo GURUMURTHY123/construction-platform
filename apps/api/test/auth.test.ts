@@ -7,15 +7,17 @@ import express from 'express';
 import request from 'supertest';
 import { RoleModel } from '../src/modules/roles/roles.schema';
 import { UserModel } from '../src/modules/users/users.schema';
-import { createUserWithRole, login, newId } from './support/factories';
+import { createOrgWithUsers, createUserWithRole, login, newId } from './support/factories';
 import { startTestEnv } from './support/test-env';
 import type { TestEnv } from './support/test-env';
 
 let env: TestEnv;
-const orgId = newId();
+let orgId: string;
 
 beforeAll(async () => {
   env = await startTestEnv();
+  // A real organization: sign-in requires the organization to exist and be active.
+  orgId = (await createOrgWithUsers(env, 'auth-org')).organization.id;
 });
 afterAll(async () => {
   await env.close();

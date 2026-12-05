@@ -85,6 +85,16 @@ export abstract class TenantRepository<T extends object> {
     return result.deletedCount === 1;
   }
 
+  /** Unversioned partial update for low-contention admin data (roles, users, organizations). */
+  async updatePlain(scope: TenantScope, id: string, patch: object): Promise<Plain<T> | null> {
+    if (!isValidId(id)) return null;
+    return this.toPlain(
+      await this.model
+        .findOneAndUpdate(this.scoped(scope, { _id: id }), { $set: patch }, { new: true })
+        .lean(),
+    );
+  }
+
   /** Optimistic update: succeeds only when the stored version still equals `version`. */
   async updateVersioned(
     scope: TenantScope,

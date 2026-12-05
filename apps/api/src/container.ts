@@ -6,6 +6,13 @@ import { AccessTokenService } from './infrastructure/auth/access-token-service';
 import { BcryptHasher } from './infrastructure/auth/bcrypt-hasher';
 import { InMemoryEventBus } from './infrastructure/events/in-memory-event-bus';
 import { AuthController } from './modules/auth/auth.controller';
+import { OrganizationController } from './modules/organizations/organizations.controller';
+import { OrganizationRepository } from './modules/organizations/organizations.repository';
+import { OrganizationService } from './modules/organizations/organizations.service';
+import { RoleController } from './modules/roles/roles.controller';
+import { RoleService } from './modules/roles/roles.service';
+import { UserController } from './modules/users/users.controller';
+import { UserService } from './modules/users/users.service';
 import { AuthService } from './modules/auth/auth.service';
 import { PermissionResolver } from './modules/auth/permission-resolver';
 import { RefreshTokenStore } from './modules/auth/refresh-token-store';
@@ -29,16 +36,21 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
 
   const users = new UserRepository();
   const roles = new RoleRepository();
+  const organizations = new OrganizationRepository();
 
   const accessTokens = new AccessTokenService(env.JWT_ACCESS_SECRET, env.ACCESS_TOKEN_TTL);
   const refreshTokens = new RefreshTokenStore(env.REFRESH_TOKEN_TTL_DAYS, clock);
   const permissionResolver = new PermissionResolver(roles);
+  const roleService = new RoleService(roles, users);
+  const organizationService = new OrganizationService(organizations, roleService, users, hasher);
+  const userService = new UserService(users, roles, hasher);
   const authService = new AuthService(
     users,
     hasher,
     permissionResolver,
     accessTokens,
     refreshTokens,
+    organizationService,
   );
 
   return {
@@ -46,10 +58,21 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     clock,
     bus,
     hasher,
-    repositories: { users, roles },
-    services: { auth: authService, permissionResolver },
+    repositories: { users, roles, organizations },
+    services: {
+      auth: authService,
+      permissionResolver,
+      organizations: organizationService,
+      roles: roleService,
+      users: userService,
+    },
     infrastructure: { accessTokens, refreshTokens },
-    controllers: { auth: new AuthController(authService) },
+    controllers: {
+      auth: new AuthController(authService),
+      organizations: new OrganizationController(organizationService),
+      roles: new RoleController(roleService),
+      users: new UserController(userService),
+    },
   };
 }
 
