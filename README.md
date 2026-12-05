@@ -128,7 +128,7 @@ This is demonstrated at service level and over HTTP in `backend/test/inventory-c
 **Skipped on purpose (with the trade-off)**
 
 - _Redis or a job queue._ Events run in process. A multi-server deployment would swap `InMemoryEventBus` for a broker and
-  Socket.IO's Redis adapter; the interfaces are already in place.
+  Socket.IO's Redis adapter. The event bus is already an interface, so only the implementation changes.
 - _Cloud file storage._ Files go to local disk behind a `StoragePort`; an S3 adapter is the only change needed.
   Uploads are checked for size, extension and real content (magic bytes) but not virus-scanned.
 - _Material requests hold one material each._ Simpler stock and approval rules; a basket is a later extension.
