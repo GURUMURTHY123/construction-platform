@@ -1,0 +1,251 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens
+ * -------------
+ * Components never use raw palette colours. They use the semantic utilities generated from the
+ * `@theme inline` block below (bg-surface, text-ink-muted, border-border, bg-brand ...).
+ * Each token is a CSS variable defined once for the light theme (:root) and once for the dark
+ * theme ([data-theme='dark']), so a component automatically follows the active theme.
+ *
+ * Contrast notes (WCAG AA): ink on surfaces >= 7:1, ink-muted on surfaces >= 4.5:1,
+ * brand-ink on brand >= 9:1, and every *-ink token on its own *-soft fill >= 4.5:1.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --surface: #f5f6f8; /* page background */
+  --surface-raised: #ffffff; /* cards, sidebar, topbar, popovers */
+  --surface-sunken: #eceff3; /* wells, table headers, hover fills */
+  --border: #dde2e9;
+  --border-strong: #c3cad5;
+  --overlay: rgb(15 23 42 / 0.5);
+
+  /* Text */
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --on-solid: #ffffff; /* text on success/danger/info solid fills */
+
+  /* Brand: construction-safety amber. brand-strong is the readable amber for text and icons. */
+  --brand: #f59e0b;
+  --brand-hover: #e08e07;
+  --brand-ink: #1c1203;
+  --brand-soft: #fef3c7;
+  --brand-strong: #92400e;
+  --focus: #b45309;
+
+  /* Semantic tones: solid (fills, dots, bars), soft (backgrounds), ink (text on soft/surface) */
+  --success: #16a34a;
+  --success-soft: #dcfce7;
+  --success-ink: #166534;
+  --warning: #ea580c;
+  --warning-soft: #ffedd5;
+  --warning-ink: #9a3412;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-soft: #fee2e2;
+  --danger-ink: #991b1b;
+  --info: #2563eb;
+  --info-soft: #dbeafe;
+  --info-ink: #1e40af;
+
+  /* Always-dark hero panel (login brand side) */
+  --hero: #0f172a;
+  --hero-ink: #f1f5f9;
+  --hero-ink-muted: #aab6c8;
+
+  /* Soft, layered elevation */
+  --shadow-xs: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-raised: 0 2px 4px rgb(15 23 42 / 0.04), 0 8px 16px -4px rgb(15 23 42 / 0.1);
+  --shadow-overlay:
+    0 4px 8px rgb(15 23 42 / 0.06), 0 16px 32px -8px rgb(15 23 42 / 0.18),
+    0 32px 64px -16px rgb(15 23 42 / 0.2);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface: #0d1220;
+  --surface-raised: #151c2c;
+  --surface-sunken: #0a0e19;
+  --border: #263046;
+  --border-strong: #3a4660;
+  --overlay: rgb(2 6 15 / 0.7);
+
+  --ink: #e8edf5;
+  --ink-muted: #9aa7bc;
+  --on-solid: #ffffff;
+
+  --brand: #f59e0b;
+  --brand-hover: #fbb02a;
+  --brand-ink: #1c1203;
+  --brand-soft: #3a2a08;
+  --brand-strong: #fcd34d;
+  --focus: #fbbf24;
+
+  --success: #22c55e;
+  --success-soft: #11301f;
+  --success-ink: #86efac;
+  --warning: #f97316;
+  --warning-soft: #3a2110;
+  --warning-ink: #fdba74;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-soft: #3b1416;
+  --danger-ink: #fca5a5;
+  --info: #3b82f6;
+  --info-soft: #14233f;
+  --info-ink: #93c5fd;
+
+  --hero: #0a0f1c;
+  --hero-ink: #f1f5f9;
+  --hero-ink-muted: #aab6c8;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.25);
+  --shadow-raised: 0 2px 4px rgb(0 0 0 / 0.25), 0 8px 16px -4px rgb(0 0 0 / 0.45);
+  --shadow-overlay:
+    0 4px 8px rgb(0 0 0 / 0.3), 0 16px 32px -8px rgb(0 0 0 / 0.55),
+    0 32px 64px -16px rgb(0 0 0 / 0.6);
+}
+
+/* Map the variables into Tailwind utilities. `inline` keeps the var() reference so the dark
+   theme switch works at runtime instead of being resolved at build time. */
+@theme inline {
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-overlay: var(--overlay);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-on-solid: var(--on-solid);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-strong: var(--brand-strong);
+  --color-focus: var(--focus);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-ink: var(--success-ink);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+  --color-hero: var(--hero);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-ink-muted: var(--hero-ink-muted);
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-card: var(--shadow-card);
+  --shadow-raised: var(--shadow-raised);
+  --shadow-overlay: var(--shadow-overlay);
+
+  --radius-card: 0.75rem; /* 12px */
+  --radius-control: 0.5rem; /* 8px */
+
+  --animate-pop-in: pop-in 160ms ease-out;
+  --animate-slide-in-right: slide-in-right 220ms ease-out;
+  --animate-slide-in-left: slide-in-left 220ms ease-out;
+  --animate-toast-in: toast-in 200ms ease-out;
+  --animate-fade-in: fade-in 160ms ease-out;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@layer base {
+  /* Plain `border` utilities pick up the themed border colour. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* One visible focus ring for every interactive element, in both themes. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--ink-muted);
+    opacity: 0.85;
+  }
+
+  ::selection {
+    background-color: var(--brand);
+    color: var(--brand-ink);
+  }
+}
+
+/* Respect the user's motion preference. The spinner keeps turning, slowly, because a frozen
+   spinner reads as a hung page. */
+@media (prefers-reduced-motion: reduce) {
+  *:not([data-spinner]),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-spinner] {
+    animation-duration: 2s !important;
+  }
+}
