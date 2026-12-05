@@ -63,6 +63,8 @@ import { SocketGateway } from './realtime/socket-gateway';
 import { MongoSequenceGenerator } from './database/mongo-sequence-generator';
 import { DbProjectAccess } from './modules/projects/project-access';
 import type { ContractorAssignmentLookup } from './modules/projects/project-access';
+import { MilestoneApprovalHandler } from './modules/projects/milestone-approval.handler';
+import { MilestoneCompletionService } from './modules/projects/milestone-completion.service';
 import { PlanService } from './modules/projects/plan.service';
 import { createProjectController } from './modules/projects/projects.controller';
 import {
@@ -180,6 +182,14 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   );
   handlerRegistry.register(
     new MaterialRequestApprovalHandler(materialRequestRepository, inventoryService, bus, clock),
+  );
+  handlerRegistry.register(new MilestoneApprovalHandler(milestones, bus, clock));
+  const milestoneCompletionService = new MilestoneCompletionService(
+    milestones,
+    taskRepository,
+    approvalEngine,
+    projectAccess,
+    bus,
   );
   const approvalService = new ApprovalService(approvalRepository, projectAccess, workflowProvider);
   const materialRequestService = new MaterialRequestService(
@@ -307,7 +317,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       organizations: createOrganizationController(organizationService),
       roles: createRoleController(roleService),
       users: createUserController(userService),
-      projects: createProjectController(projectService, planService),
+      projects: createProjectController(projectService, planService, milestoneCompletionService),
       tasks: createTaskController(taskService, commentService),
       audit: createAuditController(auditService),
       materials: createMaterialController(materialService),

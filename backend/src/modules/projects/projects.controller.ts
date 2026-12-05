@@ -4,12 +4,17 @@ import { requireUser } from '../../common/context';
 import { toPageRequest } from '../../common/pagination';
 import { validatedQuery } from '../../common/http/request';
 import { toMilestoneDto, toPhaseDto, toProjectDto } from './projects.mapper';
+import type { MilestoneCompletionService } from './milestone-completion.service';
 import type { PlanService } from './plan.service';
 import type { ProjectService } from './projects.service';
 
 const SORTABLE_FIELDS = ['name', 'code', 'status', 'startDate', 'expectedEndDate', 'createdAt'];
 
-export function createProjectController(projects: ProjectService, plan: PlanService) {
+export function createProjectController(
+  projects: ProjectService,
+  plan: PlanService,
+  completion: MilestoneCompletionService,
+) {
   return {
     async list(req: Request, res: Response) {
       const user = requireUser(req);
@@ -92,6 +97,16 @@ export function createProjectController(projects: ProjectService, plan: PlanServ
     async deleteMilestone(req: Request<{ id: string }>, res: Response) {
       await plan.deleteMilestone(requireUser(req), req.params.id);
       res.status(204).end();
+    },
+
+    async requestMilestoneCompletion(req: Request<{ id: string }>, res: Response) {
+      const milestone = await completion.requestCompletion(requireUser(req), req.params.id);
+      res.json(toMilestoneDto(milestone));
+    },
+
+    async withdrawMilestoneCompletion(req: Request<{ id: string }>, res: Response) {
+      const milestone = await completion.withdrawCompletion(requireUser(req), req.params.id);
+      res.json(toMilestoneDto(milestone));
     },
   };
 }

@@ -17,6 +17,7 @@ type ProjectController = ReturnType<typeof createProjectController>;
 
 const canView = requirePermission('projects', 'VIEW');
 const canManage = requirePermission('projects', 'FULL');
+const canRequestCompletion = requirePermission('tasks', 'EDIT');
 
 /** Routes under /projects. */
 export function buildProjectsRouter(controller: ProjectController): Router {
@@ -61,5 +62,15 @@ export function buildPlanItemsRouter(controller: ProjectController): Router {
     controller.updateMilestone,
   );
   router.delete('/milestones/:id', canManage, controller.deleteMilestone);
+  router.post(
+    '/milestones/:id/request-completion',
+    canRequestCompletion,
+    controller.requestMilestoneCompletion,
+  );
+  router.post(
+    '/milestones/:id/withdraw-completion',
+    canRequestCompletion,
+    controller.withdrawMilestoneCompletion,
+  );
   return router;
 }
