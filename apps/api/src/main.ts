@@ -14,6 +14,17 @@ async function main() {
   const server = createServer(createApp(container));
   container.infrastructure.gateway.attach(server);
 
+  // Deadline warnings: every 10 minutes (each warning is de-duplicated per day).
+  const scanTimer = setInterval(
+    () => {
+      container.services.deadlineScanner
+        .scan()
+        .catch((error) => console.error('deadline scan failed', error));
+    },
+    10 * 60 * 1000,
+  );
+  scanTimer.unref();
+
   server.listen(env.PORT, () => {
     console.log(`API listening on http://localhost:${env.PORT}/api/v1`);
   });

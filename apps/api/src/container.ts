@@ -6,6 +6,16 @@ import { AccessTokenService } from './infrastructure/auth/access-token-service';
 import { BcryptHasher } from './infrastructure/auth/bcrypt-hasher';
 import { InMemoryEventBus } from './infrastructure/events/in-memory-event-bus';
 import { AuthController } from './modules/auth/auth.controller';
+import { AuditController } from './modules/audit/audit.controller';
+import { AuditRepository } from './modules/audit/audit.repository';
+import { AuditService } from './modules/audit/audit.service';
+import { registerAuditSubscriber } from './modules/audit/audit.subscriber';
+import { DeadlineScanner } from './modules/notifications/deadline-scanner';
+import { coreNotificationRules } from './modules/notifications/notification-rules';
+import { registerNotificationRules } from './modules/notifications/notification.subscriber';
+import { NotificationController } from './modules/notifications/notifications.controller';
+import { NotificationRepository } from './modules/notifications/notifications.repository';
+import { NotificationService } from './modules/notifications/notifications.service';
 import { registerRealtimePublisher } from './infrastructure/realtime/realtime-publisher';
 import { SocketGateway } from './infrastructure/realtime/socket-gateway';
 import { MongoSequenceGenerator } from './infrastructure/db/mongo-sequence-generator';
@@ -65,6 +75,8 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   const projectAccess = new DbProjectAccess(projects, assignmentLookup);
   const taskRepository = new TaskRepository();
   const commentRepository = new CommentRepository();
+  const auditRepository = new AuditRepository();
+  const notificationRepository = new NotificationRepository();
 
   const accessTokens = new AccessTokenService(env.JWT_ACCESS_SECRET, env.ACCESS_TOKEN_TTL);
   const refreshTokens = new RefreshTokenStore(env.REFRESH_TOKEN_TTL_DAYS, clock);
@@ -94,7 +106,13 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   );
   const commentService = new CommentService(commentRepository, taskService, bus);
 
+  const auditService = new AuditService(auditRepository, projectAccess);
+  const notificationService = new NotificationService(notificationRepository, bus, clock);
+  const deadlineScanner = new DeadlineScanner(notificationService, clock);
+
   // Event subscribers: side effects that react to what services announce.
+  registerAuditSubscriber(bus, auditRepository, users);
+  registerNotificationRules(bus, notificationService, coreNotificationRules);
   registerCommentCleanup(bus, commentRepository);
 
   // Realtime: the gateway is attached to the HTTP server later (main.ts or a test).
@@ -123,6 +141,8 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       milestones,
       tasks: taskRepository,
       comments: commentRepository,
+      audit: auditRepository,
+      notifications: notificationRepository,
     },
     services: {
       auth: authService,
@@ -134,6 +154,9 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       plan: planService,
       tasks: taskService,
       comments: commentService,
+      audit: auditService,
+      notifications: notificationService,
+      deadlineScanner,
       projectAccess,
     },
     infrastructure: { accessTokens, refreshTokens, gateway },
@@ -144,6 +167,8 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       users: new UserController(userService),
       projects: new ProjectController(projectService, planService),
       tasks: new TaskController(taskService, commentService),
+      audit: new AuditController(auditService),
+      notifications: new NotificationController(notificationService),
     },
   };
 }

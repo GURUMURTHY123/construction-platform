@@ -7,3 +7,5 @@ export * from './roles';
 export * from './users';
 export * from './projects';
 export * from './tasks';
+export * from './audit';
+export * from './notifications';

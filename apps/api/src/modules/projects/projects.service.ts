@@ -156,6 +156,7 @@ export class ProjectService {
         id,
         version: updated.version,
         changes: [{ field: 'team', oldValue: current.team, newValue: updated.team }],
+        projectName: updated.name,
         teamAdded: input.team
           .map((m) => m.userId)
           .filter((u) => !current.team.some((t) => t.userId === u)),
