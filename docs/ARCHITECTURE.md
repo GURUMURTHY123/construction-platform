@@ -4,14 +4,14 @@
 
 Each feature folder under `backend/src/modules/<feature>` has the same shape, so a new person always knows where to look:
 
-| File                   | Responsibility                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------- |
-| `*.schema.ts`          | Mongoose schema, TypeScript document type and the indexes of the collection        |
-| `*.repository.ts`      | Database access only. Extends `TenantRepository`, so every query is organization-scoped |
-| `*.mapper.ts`          | Document → API shape (DTO). Hides internal fields and fields the viewer may not see |
-| `*.service.ts`         | Business rules. Receives collaborators through its constructor; knows nothing about HTTP |
-| `*.controller.ts`      | Thin: reads the request, calls one service method, writes the response            |
-| `*.routes.ts`          | URL → permission check → validation → controller                                  |
+| File              | Responsibility                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `*.schema.ts`     | Mongoose schema, TypeScript document type and the indexes of the collection              |
+| `*.repository.ts` | Database access only. Extends `TenantRepository`, so every query is organization-scoped  |
+| `*.mapper.ts`     | Document → API shape (DTO). Hides internal fields and fields the viewer may not see      |
+| `*.service.ts`    | Business rules. Receives collaborators through its constructor; knows nothing about HTTP |
+| `*.controller.ts` | Thin: reads the request, calls one service method, writes the response                   |
+| `*.routes.ts`     | URL → permission check → validation → controller                                         |
 
 `container.ts` is the only file that creates concrete classes and connects them (composition root). Services depend on
 small interfaces (ports in `common/ports.ts`, `ProjectAccess`, `ExpenseRecorder`, `ApprovalSubjectHandler`,
@@ -57,16 +57,16 @@ notification rules (who should hear about it), and cleanup (comments and files o
 
 ## Concurrency patterns
 
-| Problem                                   | Pattern                                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------------------------ |
-| Two people reserve the last stock         | One `findOneAndUpdate` with an `$expr` guard on available quantity, plus a ledger row |
-| Same request sent twice (retry)           | `Idempotency-Key` stored with the request; replay returns the original               |
-| Two approvers decide at once              | Update filtered on `status: PENDING` and `currentStage`; the loser gets `409`        |
-| Two edits of the same task                | `version` compare-and-set; loser gets `409` with the current copy                    |
-| Invoices above the agreed cost            | Guarded `$inc` on the assignment that cannot pass `agreedCost`                       |
-| Release cost or stock twice               | A boolean flag flipped by a guarded update; only the call that flips it releases     |
-| Crash between a decision and its effect   | `outcomeApplied` flag plus a periodic job that applies pending outcomes              |
-| Task completed before its prerequisites   | Checked before the move, verified again after the write, reverted on violation       |
+| Problem                                 | Pattern                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| Two people reserve the last stock       | One `findOneAndUpdate` with an `$expr` guard on available quantity, plus a ledger row |
+| Same request sent twice (retry)         | `Idempotency-Key` stored with the request; replay returns the original                |
+| Two approvers decide at once            | Update filtered on `status: PENDING` and `currentStage`; the loser gets `409`         |
+| Two edits of the same task              | `version` compare-and-set; loser gets `409` with the current copy                     |
+| Invoices above the agreed cost          | Guarded `$inc` on the assignment that cannot pass `agreedCost`                        |
+| Release cost or stock twice             | A boolean flag flipped by a guarded update; only the call that flips it releases      |
+| Crash between a decision and its effect | `outcomeApplied` flag plus a periodic job that applies pending outcomes               |
+| Task completed before its prerequisites | Checked before the move, verified again after the write, reverted on violation        |
 
 ## Realtime
 

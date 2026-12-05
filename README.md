@@ -29,13 +29,13 @@ To run the API in Docker instead of step 5: `docker compose --profile app up --b
 
 Every account uses the password `Passw0rd!` (set by `SEED_PASSWORD`).
 
-| Role                 | Email                                           |
-| -------------------- | ----------------------------------------------- |
-| Super Admin          | `superadmin@platform.test`                      |
-| Organization Admin   | `orgadmin@apex-builders.test`                   |
-| Project Manager      | `pm@apex-builders.test`, `pm2@apex-builders.test` |
-| Site Engineer        | `engineer@apex-builders.test`, `engineer2@…`    |
-| Contractor           | `contractor@apex-builders.test`, `contractor2@…` |
+| Role               | Email                                             |
+| ------------------ | ------------------------------------------------- |
+| Super Admin        | `superadmin@platform.test`                        |
+| Organization Admin | `orgadmin@apex-builders.test`                     |
+| Project Manager    | `pm@apex-builders.test`, `pm2@apex-builders.test` |
+| Site Engineer      | `engineer@apex-builders.test`, `engineer2@…`      |
+| Contractor         | `contractor@apex-builders.test`, `contractor2@…`  |
 
 The same five roles exist in `harbor-infra` and `summit-constructions`
 (for example `pm@harbor-infra.test`). Signing in as a user of one organization and then another is the quickest way
@@ -49,9 +49,9 @@ The API enforces them on every route; the web app only hides what you cannot use
 | Role               | Highlights                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | Super Admin        | Creates and suspends organizations. Sees no organization data.                                                      |
-| Organization Admin | Everything inside the organization, including users, custom roles, approval workflows and audit log.                 |
-| Project Manager    | Projects, tasks, inventory, approvals, contractors, budget and documents of the projects they belong to.             |
-| Site Engineer      | Tasks and material requests on their projects; read-only on contractors; cannot see budgets.                         |
+| Organization Admin | Everything inside the organization, including users, custom roles, approval workflows and audit log.                |
+| Project Manager    | Projects, tasks, inventory, approvals, contractors, budget and documents of the projects they belong to.            |
+| Site Engineer      | Tasks and material requests on their projects; read-only on contractors; cannot see budgets.                        |
 | Contractor         | Only their own assignments, tasks, progress, invoices and the documents shared with them. Never other contractors'. |
 
 Organization admins can create extra roles in **Users → Roles** and change the permission matrix.
