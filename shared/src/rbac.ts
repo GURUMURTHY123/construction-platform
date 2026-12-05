@@ -70,7 +70,7 @@ export const SYSTEM_ROLE_PERMISSIONS: Record<RoleKey, PermissionMap> = {
     approvals: 'EDIT',
     contractors: 'EDIT',
     invoices: 'EDIT',
-    budget: 'VIEW',
+    budget: 'EDIT',
     documents: 'FULL',
     audit: 'VIEW',
     dashboard: 'VIEW',
@@ -87,6 +87,7 @@ export const SYSTEM_ROLE_PERMISSIONS: Record<RoleKey, PermissionMap> = {
   CONTRACTOR: perms({
     projects: 'VIEW',
     tasks: 'EDIT',
+    contractors: 'VIEW',
     invoices: 'EDIT',
     documents: 'EDIT',
   }),

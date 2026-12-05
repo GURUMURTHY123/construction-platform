@@ -116,4 +116,26 @@ export const AUDIT_DESCRIPTORS: Partial<Record<EventType, AuditDescriptor>> = {
       { field: 'status', oldValue: null, newValue: p(e).approval?.status },
     ],
   },
+  'contractor.assigned': {
+    resourceType: 'contractor',
+    resourceId: (e) => p(e).contractorId ?? null,
+    summary: (e) => {
+      if (p(e).kind === 'ASSIGNED')
+        return `Assigned ${p(e).assignment?.contractorName} to "${p(e).assignment?.scope}"`;
+      if (p(e).kind === 'ASSIGNMENT_UPDATED')
+        return `Updated the assignment "${p(e).assignment?.scope}"`;
+      return `Updated contractor ${p(e).contractor?.name}`;
+    },
+    meta: changesOf,
+  },
+  'progress.submitted': {
+    resourceType: 'assignment',
+    resourceId: (e) => p(e).assignment?.id ?? null,
+    summary: (e) => `${p(e).contractorName} reported ${p(e).progress?.percentComplete}% complete`,
+  },
+  'invoice.updated': {
+    resourceType: 'invoice',
+    resourceId: (e) => p(e).invoice?.id ?? null,
+    summary: (e) => `Invoice ${p(e).invoice?.number} is ${String(p(e).status).toLowerCase()}`,
+  },
 };

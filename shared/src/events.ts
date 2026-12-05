@@ -16,6 +16,7 @@ export const EVENT_TYPES = [
   'milestone.updated',
   'document.uploaded',
   'contractor.assigned',
+  'progress.submitted',
   'recurringTemplate.updated',
   'notification.created',
 ] as const;
@@ -36,5 +37,7 @@ export const PROJECT_ROOM_EVENTS: readonly EventType[] = [
   'approval.created',
   'approval.updated',
   'invoice.updated',
+  'contractor.assigned',
+  'progress.submitted',
 ];
 export const ORG_ROOM_EVENTS: readonly EventType[] = ['material.updated', 'project.created'];

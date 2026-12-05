@@ -310,3 +310,85 @@ export const decide = (
     .post(`/api/v1/approvals/${approvalId}/decision`)
     .set(bearer(token))
     .send({ decision, ...(comment ? { comment } : {}) });
+
+let contractorCounter = 0;
+
+/** Creates a contractor through the API (with a login unless `loginPassword` is null). */
+export async function createContractor(
+  env: TestEnv,
+  token: string,
+  over: Record<string, unknown> = {},
+) {
+  const n = ++contractorCounter;
+  const res = await env
+    .http()
+    .post('/api/v1/contractors')
+    .set(bearer(token))
+    .send({
+      name: `Contractor ${n}`,
+      company: `Builders ${n} Pvt Ltd`,
+      trade: 'Plumbing',
+      email: `contractor${n}-${Math.random().toString(36).slice(2, 6)}@vendors.test`,
+      phone: '+91 98765 43210',
+      loginPassword: 'Passw0rd!',
+      ...over,
+    });
+  if (res.status !== 201)
+    throw new Error(`createContractor failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as { id: string; email: string; version: number; hasLogin: boolean };
+}
+
+export async function createAssignment(
+  env: TestEnv,
+  token: string,
+  contractorId: string,
+  projectId: string,
+  over: Record<string, unknown> = {},
+) {
+  const res = await env
+    .http()
+    .post(`/api/v1/contractors/${contractorId}/assignments`)
+    .set(bearer(token))
+    .send({
+      projectId,
+      scope: `Plumbing work ${Math.random().toString(36).slice(2, 7)}`,
+      agreedCost: 100_000,
+      ...over,
+    });
+  if (res.status !== 201)
+    throw new Error(`createAssignment failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as {
+    id: string;
+    agreedCost: number;
+    remainingCost: number;
+    percentComplete: number;
+  };
+}
+
+/** A contractor with a login, an assignment on a new project, and a token. */
+export async function createContractorWithWork(
+  env: TestEnv,
+  org: OrgFixture,
+  over: { agreedCost?: number; projectId?: string } = {},
+) {
+  const projectId =
+    over.projectId ?? (await createProjectWithEngineers(env, org, [org.users.siteEngineer.id])).id;
+  const contractor = await createContractor(env, org.tokens.projectManager);
+  const assignment = await createAssignment(
+    env,
+    org.tokens.projectManager,
+    contractor.id,
+    projectId,
+    {
+      agreedCost: over.agreedCost ?? 100_000,
+    },
+  );
+  const loginRes = await login(env, contractor.email);
+  return {
+    contractor,
+    assignment,
+    projectId,
+    token: loginRes.body.accessToken as string,
+    userId: loginRes.body.user.id as string,
+  };
+}

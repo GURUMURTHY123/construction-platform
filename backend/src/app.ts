@@ -7,6 +7,12 @@ import { authenticate } from './common/http/authenticate';
 import { errorHandler } from './common/http/error-handler';
 import { requestId } from './common/http/request-id';
 import { buildAuthRouter } from './modules/auth/auth.routes';
+import { buildBudgetRouter, buildExpensesRouter } from './modules/budget/budget.routes';
+import {
+  buildAssignmentsRouter,
+  buildContractorsRouter,
+} from './modules/contractors/contractors.routes';
+import { buildInvoicesRouter } from './modules/invoices/invoices.routes';
 import { buildApprovalsRouter, buildWorkflowsRouter } from './modules/approvals/approvals.routes';
 import { buildMaterialRequestsRouter } from './modules/material-requests/material-requests.routes';
 import { buildAuditRouter } from './modules/audit/audit.routes';
@@ -48,6 +54,11 @@ export function createApp(container: Container) {
     auth,
     buildMaterialRequestsRouter(container.controllers.materialRequests),
   );
+  api.use('/contractors', auth, buildContractorsRouter(container.controllers.contractors));
+  api.use('/assignments', auth, buildAssignmentsRouter(container.controllers.contractors));
+  api.use('/invoices', auth, buildInvoicesRouter(container.controllers.invoices));
+  api.use('/budget', auth, buildBudgetRouter(container.controllers.budget));
+  api.use('/expenses', auth, buildExpensesRouter(container.controllers.budget));
   api.use('/materials', auth, buildMaterialsRouter(container.controllers.materials));
   api.use('/audit-logs', auth, buildAuditRouter(container.controllers.audit));
   api.use('/notifications', auth, buildNotificationsRouter(container.controllers.notifications));

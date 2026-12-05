@@ -23,6 +23,24 @@ import { MaterialRequestApprovalHandler } from './modules/material-requests/mate
 import { createMaterialRequestController } from './modules/material-requests/material-requests.controller';
 import { MaterialRequestRepository } from './modules/material-requests/material-requests.repository';
 import { MaterialRequestService } from './modules/material-requests/material-requests.service';
+import { AssignmentLookup } from './modules/contractors/assignment-lookup';
+import { AssignmentService } from './modules/contractors/assignments.service';
+import { buildContractorNotificationRules } from './modules/contractors/contractor-notification-rules';
+import { ContractorPolicy } from './modules/contractors/contractor-policy';
+import { createContractorController } from './modules/contractors/contractors.controller';
+import {
+  AssignmentRepository,
+  ContractorRepository,
+  ProgressRepository,
+} from './modules/contractors/contractors.repository';
+import { ContractorService } from './modules/contractors/contractors.service';
+import { BudgetService } from './modules/budget/budget.service';
+import { createBudgetController } from './modules/budget/budget.controller';
+import { InvoiceCost } from './modules/invoices/invoice-cost';
+import { InvoiceApprovalHandler } from './modules/invoices/invoice.handler';
+import { createInvoiceController } from './modules/invoices/invoices.controller';
+import { InvoiceRepository } from './modules/invoices/invoices.repository';
+import { InvoiceService } from './modules/invoices/invoices.service';
 import { createAuditController } from './modules/audit/audit.controller';
 import { AuditRepository } from './modules/audit/audit.repository';
 import { AuditService } from './modules/audit/audit.service';
@@ -43,7 +61,7 @@ import { MaterialService } from './modules/materials/materials.service';
 import { registerRealtimePublisher } from './realtime/realtime-publisher';
 import { SocketGateway } from './realtime/socket-gateway';
 import { MongoSequenceGenerator } from './database/mongo-sequence-generator';
-import { DbProjectAccess, NoAssignments } from './modules/projects/project-access';
+import { DbProjectAccess } from './modules/projects/project-access';
 import type { ContractorAssignmentLookup } from './modules/projects/project-access';
 import { PlanService } from './modules/projects/plan.service';
 import { createProjectController } from './modules/projects/projects.controller';
@@ -95,7 +113,11 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   const phases = new PhaseRepository();
   const milestones = new MilestoneRepository();
   const sequences = new MongoSequenceGenerator();
-  const assignmentLookup = overrides.assignments ?? new NoAssignments();
+  const contractorRepository = new ContractorRepository();
+  const assignmentRepository = new AssignmentRepository();
+  const progressRepository = new ProgressRepository();
+  const invoiceRepository = new InvoiceRepository();
+  const assignmentLookup = overrides.assignments ?? new AssignmentLookup(assignmentRepository);
   const projectAccess = new DbProjectAccess(projects, assignmentLookup);
   const taskRepository = new TaskRepository();
   const commentRepository = new CommentRepository();
@@ -171,6 +193,39 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     bus,
     clock,
   );
+  const contractorPolicy = new ContractorPolicy();
+  const contractorService = new ContractorService(
+    contractorRepository,
+    users,
+    roles,
+    hasher,
+    contractorPolicy,
+    bus,
+  );
+  const assignmentService = new AssignmentService(
+    assignmentRepository,
+    contractorRepository,
+    progressRepository,
+    projects,
+    projectAccess,
+    contractorPolicy,
+    bus,
+  );
+  const invoiceCost = new InvoiceCost(assignmentRepository, invoiceRepository);
+  handlerRegistry.register(new InvoiceApprovalHandler(invoiceRepository, invoiceCost, bus));
+  const invoiceService = new InvoiceService(
+    invoiceRepository,
+    assignmentRepository,
+    invoiceCost,
+    approvalEngine,
+    expenseRecorder,
+    projectAccess,
+    contractorPolicy,
+    sequences,
+    bus,
+    clock,
+  );
+  const budgetService = new BudgetService(expenseRepository, projects, projectAccess, bus);
   const auditService = new AuditService(auditRepository, projectAccess);
   const notificationService = new NotificationService(notificationRepository, bus, clock);
   const deadlineScanner = new DeadlineScanner(notificationService, clock);
@@ -180,6 +235,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   registerNotificationRules(bus, notificationService, [
     ...coreNotificationRules,
     ...buildApprovalNotificationRules(new ApproverResolver(users, projects)),
+    ...buildContractorNotificationRules(projects, contractorRepository),
   ]);
   registerCommentCleanup(bus, commentRepository);
 
@@ -216,6 +272,10 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       approvals: approvalRepository,
       materialRequests: materialRequestRepository,
       expenses: expenseRepository,
+      contractors: contractorRepository,
+      assignments: assignmentRepository,
+      progress: progressRepository,
+      invoices: invoiceRepository,
     },
     services: {
       auth: authService,
@@ -233,6 +293,10 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       approvals: approvalService,
       approvalEngine,
       materialRequests: materialRequestService,
+      contractors: contractorService,
+      assignments: assignmentService,
+      invoices: invoiceService,
+      budget: budgetService,
       notifications: notificationService,
       deadlineScanner,
       projectAccess,
@@ -249,6 +313,9 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       materials: createMaterialController(materialService),
       approvals: createApprovalController(approvalService, approvalEngine),
       materialRequests: createMaterialRequestController(materialRequestService),
+      contractors: createContractorController(contractorService, assignmentService),
+      invoices: createInvoiceController(invoiceService),
+      budget: createBudgetController(budgetService),
       notifications: createNotificationController(notificationService),
     },
   };
