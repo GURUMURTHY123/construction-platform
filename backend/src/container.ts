@@ -1,6 +1,6 @@
 import type { Env } from './config/env';
 import { systemClock } from './common/ports';
-import type { Clock, PasswordHasher } from './common/ports';
+import type { Clock, PasswordHasher, StoragePort } from './common/ports';
 import type { EventBus } from './common/events';
 import { AccessTokenService } from './modules/auth/access-token-service';
 import { BcryptHasher } from './modules/auth/bcrypt-hasher';
@@ -34,6 +34,13 @@ import {
   ProgressRepository,
 } from './modules/contractors/contractors.repository';
 import { ContractorService } from './modules/contractors/contractors.service';
+import { DocumentPolicy } from './modules/documents/document-policy';
+import { registerDocumentCleanup } from './modules/documents/document-cleanup.subscriber';
+import { createDocumentController } from './modules/documents/documents.controller';
+import { DocumentRepository } from './modules/documents/documents.repository';
+import { DocumentService } from './modules/documents/documents.service';
+import { FileValidator } from './modules/documents/file-validator';
+import { LocalDiskStorage } from './storage/local-disk-storage';
 import { DashboardQueries } from './modules/dashboard/dashboard.queries';
 import { DashboardService } from './modules/dashboard/dashboard.service';
 import { createDashboardController } from './modules/dashboard/dashboard.controller';
@@ -96,6 +103,7 @@ import { RoleRepository } from './modules/roles/roles.repository';
 import { UserRepository } from './modules/users/users.repository';
 
 export interface ContainerOverrides {
+  storage?: StoragePort;
   assignments?: ContractorAssignmentLookup;
   bus?: EventBus;
   clock?: Clock;
@@ -239,6 +247,17 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     clock,
   );
   const budgetService = new BudgetService(expenseRepository, projects, projectAccess, bus);
+  const storage = overrides.storage ?? new LocalDiskStorage(env.UPLOAD_DIR);
+  const documentRepository = new DocumentRepository();
+  const documentService = new DocumentService(
+    documentRepository,
+    taskRepository,
+    storage,
+    new FileValidator(),
+    new DocumentPolicy(),
+    projectAccess,
+    bus,
+  );
   const dashboardService = new DashboardService(
     new DashboardQueries(
       taskRepository,
@@ -263,6 +282,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     ...buildContractorNotificationRules(projects, contractorRepository),
   ]);
   registerCommentCleanup(bus, commentRepository);
+  registerDocumentCleanup(bus, documentService);
 
   // Realtime: the gateway is attached to the HTTP server later (main.ts or a test).
   const gateway = new SocketGateway(accessTokens, projectAccess, env.CORS_ORIGIN.split(','));
@@ -281,6 +301,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     clock,
     bus,
     hasher,
+    storage,
     repositories: {
       users,
       roles,
@@ -297,6 +318,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       approvals: approvalRepository,
       materialRequests: materialRequestRepository,
       expenses: expenseRepository,
+      documents: documentRepository,
       contractors: contractorRepository,
       assignments: assignmentRepository,
       progress: progressRepository,
@@ -323,6 +345,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       invoices: invoiceService,
       budget: budgetService,
       dashboard: dashboardService,
+      documents: documentService,
       notifications: notificationService,
       deadlineScanner,
       projectAccess,
@@ -343,6 +366,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       invoices: createInvoiceController(invoiceService),
       budget: createBudgetController(budgetService),
       dashboard: createDashboardController(dashboardService),
+      documents: createDocumentController(documentService),
       notifications: createNotificationController(notificationService),
     },
   };

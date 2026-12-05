@@ -16,3 +16,4 @@ export * from './budget';
 export * from './contractors';
 export * from './invoices';
 export * from './dashboard';
+export * from './documents';

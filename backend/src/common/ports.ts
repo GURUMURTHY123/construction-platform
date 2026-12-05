@@ -9,6 +9,7 @@ export interface PasswordHasher {
 
 export interface StoragePort {
   put(key: string, data: Buffer): Promise<void>;
+  exists(key: string): Promise<boolean>;
   read(key: string): NodeJS.ReadableStream;
   remove(key: string): Promise<void>;
 }

@@ -62,6 +62,16 @@ export const AUDIT_DESCRIPTORS: Partial<Record<EventType, AuditDescriptor>> = {
     resourceId: (e) => p(e).comment?.id ?? null,
     summary: (e) => `Commented on "${p(e).taskTitle}"`,
   },
+  'document.uploaded': {
+    resourceType: 'document',
+    resourceId: (e) => p(e).id ?? null,
+    summary: (e) => `Uploaded ${String(p(e).category).toLowerCase()} "${p(e).name}"`,
+  },
+  'document.deleted': {
+    resourceType: 'document',
+    resourceId: (e) => p(e).id ?? null,
+    summary: (e) => `Deleted "${p(e).name}"`,
+  },
   'milestone.updated': {
     resourceType: 'milestone',
     resourceId: (e) => p(e).id ?? null,

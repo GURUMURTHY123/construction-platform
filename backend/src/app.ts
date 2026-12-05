@@ -7,6 +7,7 @@ import { authenticate } from './common/http/authenticate';
 import { errorHandler } from './common/http/error-handler';
 import { requestId } from './common/http/request-id';
 import { buildAuthRouter } from './modules/auth/auth.routes';
+import { buildDocumentsRouter } from './modules/documents/documents.routes';
 import { buildDashboardRouter } from './modules/dashboard/dashboard.routes';
 import { buildBudgetRouter, buildExpensesRouter } from './modules/budget/budget.routes';
 import {
@@ -58,6 +59,7 @@ export function createApp(container: Container) {
   api.use('/contractors', auth, buildContractorsRouter(container.controllers.contractors));
   api.use('/assignments', auth, buildAssignmentsRouter(container.controllers.contractors));
   api.use('/invoices', auth, buildInvoicesRouter(container.controllers.invoices));
+  api.use('/documents', auth, buildDocumentsRouter(container.controllers.documents));
   api.use('/dashboard', auth, buildDashboardRouter(container.controllers.dashboard));
   api.use('/budget', auth, buildBudgetRouter(container.controllers.budget));
   api.use('/expenses', auth, buildExpensesRouter(container.controllers.budget));
