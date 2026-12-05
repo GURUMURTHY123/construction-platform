@@ -8,30 +8,39 @@ import {
   setDependenciesSchema,
   updateTaskSchema,
 } from '@site/shared';
-import { asyncHandler as h } from '../../common/http/async-handler';
 import { requirePermission } from '../../common/http/require-permission';
 import { validate } from '../../common/http/validate';
-import type { TaskController } from './tasks.controller';
+import type { createTaskController } from './tasks.controller';
 
-const read = requirePermission('tasks', 'VIEW');
-const write = requirePermission('tasks', 'EDIT');
-const remove = requirePermission('tasks', 'FULL');
-
-export function buildTasksRouter(c: TaskController): Router {
+export function buildTasksRouter(controller: ReturnType<typeof createTaskController>): Router {
   const router = Router();
-  router.get('/', read, validate({ query: listTasksQuerySchema }), h(c.list));
-  router.post('/', write, validate({ body: createTaskSchema }), h(c.create));
-  router.get('/:id', read, h(c.get));
-  router.patch('/:id', write, validate({ body: updateTaskSchema }), h(c.update));
-  router.post('/:id/move', write, validate({ body: moveTaskSchema }), h(c.move));
+  const canView = requirePermission('tasks', 'VIEW');
+  const canEdit = requirePermission('tasks', 'EDIT');
+  const canDelete = requirePermission('tasks', 'FULL');
+
+  router.get('/', canView, validate({ query: listTasksQuerySchema }), controller.list);
+  router.post('/', canEdit, validate({ body: createTaskSchema }), controller.create);
+  router.get('/:id', canView, controller.get);
+  router.patch('/:id', canEdit, validate({ body: updateTaskSchema }), controller.update);
+  router.post('/:id/move', canEdit, validate({ body: moveTaskSchema }), controller.move);
   router.put(
     '/:id/dependencies',
-    write,
+    canEdit,
     validate({ body: setDependenciesSchema }),
-    h(c.setDependencies),
+    controller.setDependencies,
   );
-  router.delete('/:id', remove, h(c.remove));
-  router.get('/:id/comments', read, validate({ query: paginationQuerySchema }), h(c.listComments));
-  router.post('/:id/comments', write, validate({ body: createCommentSchema }), h(c.addComment));
+  router.delete('/:id', canDelete, controller.remove);
+  router.get(
+    '/:id/comments',
+    canView,
+    validate({ query: paginationQuerySchema }),
+    controller.listComments,
+  );
+  router.post(
+    '/:id/comments',
+    canEdit,
+    validate({ body: createCommentSchema }),
+    controller.addComment,
+  );
   return router;
 }

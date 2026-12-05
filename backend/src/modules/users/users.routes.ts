@@ -1,30 +1,17 @@
 import { Router } from 'express';
 import { createUserSchema, listUsersQuerySchema, updateUserSchema } from '@site/shared';
-import { asyncHandler } from '../../common/http/async-handler';
 import { requirePermission } from '../../common/http/require-permission';
 import { validate } from '../../common/http/validate';
-import type { UserController } from './users.controller';
+import type { createUserController } from './users.controller';
 
-export function buildUsersRouter(c: UserController): Router {
+export function buildUsersRouter(controller: ReturnType<typeof createUserController>): Router {
   const router = Router();
-  router.get(
-    '/',
-    requirePermission('users', 'VIEW'),
-    validate({ query: listUsersQuerySchema }),
-    asyncHandler(c.list),
-  );
-  router.post(
-    '/',
-    requirePermission('users', 'FULL'),
-    validate({ body: createUserSchema }),
-    asyncHandler(c.create),
-  );
-  router.get('/:id', requirePermission('users', 'VIEW'), asyncHandler(c.get));
-  router.patch(
-    '/:id',
-    requirePermission('users', 'FULL'),
-    validate({ body: updateUserSchema }),
-    asyncHandler(c.update),
-  );
+  const canView = requirePermission('users', 'VIEW');
+  const canManage = requirePermission('users', 'FULL');
+
+  router.get('/', canView, validate({ query: listUsersQuerySchema }), controller.list);
+  router.post('/', canManage, validate({ body: createUserSchema }), controller.create);
+  router.get('/:id', canView, controller.get);
+  router.patch('/:id', canManage, validate({ body: updateUserSchema }), controller.update);
   return router;
 }

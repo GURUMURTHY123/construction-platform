@@ -5,19 +5,19 @@ import type { EventBus } from './common/events';
 import { AccessTokenService } from './modules/auth/access-token-service';
 import { BcryptHasher } from './modules/auth/bcrypt-hasher';
 import { InMemoryEventBus } from './common/in-memory-event-bus';
-import { AuthController } from './modules/auth/auth.controller';
-import { AuditController } from './modules/audit/audit.controller';
+import { createAuthController } from './modules/auth/auth.controller';
+import { createAuditController } from './modules/audit/audit.controller';
 import { AuditRepository } from './modules/audit/audit.repository';
 import { AuditService } from './modules/audit/audit.service';
 import { registerAuditSubscriber } from './modules/audit/audit.subscriber';
 import { DeadlineScanner } from './modules/notifications/deadline-scanner';
 import { coreNotificationRules } from './modules/notifications/notification-rules';
 import { registerNotificationRules } from './modules/notifications/notification.subscriber';
-import { NotificationController } from './modules/notifications/notifications.controller';
+import { createNotificationController } from './modules/notifications/notifications.controller';
 import { NotificationRepository } from './modules/notifications/notifications.repository';
 import { NotificationService } from './modules/notifications/notifications.service';
 import { InventoryService } from './modules/materials/inventory.service';
-import { MaterialController } from './modules/materials/materials.controller';
+import { createMaterialController } from './modules/materials/materials.controller';
 import {
   MaterialRepository,
   StockMovementRepository,
@@ -29,7 +29,7 @@ import { MongoSequenceGenerator } from './database/mongo-sequence-generator';
 import { DbProjectAccess, NoAssignments } from './modules/projects/project-access';
 import type { ContractorAssignmentLookup } from './modules/projects/project-access';
 import { PlanService } from './modules/projects/plan.service';
-import { ProjectController } from './modules/projects/projects.controller';
+import { createProjectController } from './modules/projects/projects.controller';
 import {
   MilestoneRepository,
   PhaseRepository,
@@ -39,15 +39,15 @@ import { ProjectService } from './modules/projects/projects.service';
 import { registerCommentCleanup } from './modules/tasks/comment-cleanup.subscriber';
 import { CommentService } from './modules/tasks/comments.service';
 import { TaskPolicy } from './modules/tasks/task-policy';
-import { TaskController } from './modules/tasks/tasks.controller';
+import { createTaskController } from './modules/tasks/tasks.controller';
 import { CommentRepository, TaskRepository } from './modules/tasks/tasks.repository';
 import { TaskService } from './modules/tasks/tasks.service';
-import { OrganizationController } from './modules/organizations/organizations.controller';
+import { createOrganizationController } from './modules/organizations/organizations.controller';
 import { OrganizationRepository } from './modules/organizations/organizations.repository';
 import { OrganizationService } from './modules/organizations/organizations.service';
-import { RoleController } from './modules/roles/roles.controller';
+import { createRoleController } from './modules/roles/roles.controller';
 import { RoleService } from './modules/roles/roles.service';
-import { UserController } from './modules/users/users.controller';
+import { createUserController } from './modules/users/users.controller';
 import { UserService } from './modules/users/users.service';
 import { AuthService } from './modules/auth/auth.service';
 import { PermissionResolver } from './modules/auth/permission-resolver';
@@ -181,15 +181,15 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     },
     infrastructure: { accessTokens, refreshTokens, gateway },
     controllers: {
-      auth: new AuthController(authService),
-      organizations: new OrganizationController(organizationService),
-      roles: new RoleController(roleService),
-      users: new UserController(userService),
-      projects: new ProjectController(projectService, planService),
-      tasks: new TaskController(taskService, commentService),
-      audit: new AuditController(auditService),
-      materials: new MaterialController(materialService),
-      notifications: new NotificationController(notificationService),
+      auth: createAuthController(authService),
+      organizations: createOrganizationController(organizationService),
+      roles: createRoleController(roleService),
+      users: createUserController(userService),
+      projects: createProjectController(projectService, planService),
+      tasks: createTaskController(taskService, commentService),
+      audit: createAuditController(auditService),
+      materials: createMaterialController(materialService),
+      notifications: createNotificationController(notificationService),
     },
   };
 }

@@ -7,22 +7,33 @@ import {
   receiveStockSchema,
   updateMaterialSchema,
 } from '@site/shared';
-import { asyncHandler as h } from '../../common/http/async-handler';
 import { requirePermission } from '../../common/http/require-permission';
 import { validate } from '../../common/http/validate';
-import type { MaterialController } from './materials.controller';
+import type { createMaterialController } from './materials.controller';
 
-const read = requirePermission('inventory', 'VIEW');
-const manage = requirePermission('inventory', 'FULL');
-
-export function buildMaterialsRouter(c: MaterialController): Router {
+export function buildMaterialsRouter(
+  controller: ReturnType<typeof createMaterialController>,
+): Router {
   const router = Router();
-  router.get('/', read, validate({ query: listMaterialsQuerySchema }), h(c.list));
-  router.post('/', manage, validate({ body: createMaterialSchema }), h(c.create));
-  router.get('/:id', read, h(c.get));
-  router.patch('/:id', manage, validate({ body: updateMaterialSchema }), h(c.update));
-  router.post('/:id/receive', manage, validate({ body: receiveStockSchema }), h(c.receive));
-  router.post('/:id/adjust', manage, validate({ body: adjustStockSchema }), h(c.adjust));
-  router.get('/:id/movements', read, validate({ query: listMovementsQuerySchema }), h(c.movements));
+  const canView = requirePermission('inventory', 'VIEW');
+  const canManage = requirePermission('inventory', 'FULL');
+
+  router.get('/', canView, validate({ query: listMaterialsQuerySchema }), controller.list);
+  router.post('/', canManage, validate({ body: createMaterialSchema }), controller.create);
+  router.get('/:id', canView, controller.get);
+  router.patch('/:id', canManage, validate({ body: updateMaterialSchema }), controller.update);
+  router.post(
+    '/:id/receive',
+    canManage,
+    validate({ body: receiveStockSchema }),
+    controller.receive,
+  );
+  router.post('/:id/adjust', canManage, validate({ body: adjustStockSchema }), controller.adjust);
+  router.get(
+    '/:id/movements',
+    canView,
+    validate({ query: listMovementsQuerySchema }),
+    controller.movements,
+  );
   return router;
 }

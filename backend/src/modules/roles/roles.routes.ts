@@ -1,31 +1,18 @@
 import { Router } from 'express';
 import { createRoleSchema, listRolesQuerySchema, updateRoleSchema } from '@site/shared';
-import { asyncHandler } from '../../common/http/async-handler';
 import { requirePermission } from '../../common/http/require-permission';
 import { validate } from '../../common/http/validate';
-import type { RoleController } from './roles.controller';
+import type { createRoleController } from './roles.controller';
 
-export function buildRolesRouter(c: RoleController): Router {
+export function buildRolesRouter(controller: ReturnType<typeof createRoleController>): Router {
   const router = Router();
-  router.get(
-    '/',
-    requirePermission('roles', 'VIEW'),
-    validate({ query: listRolesQuerySchema }),
-    asyncHandler(c.list),
-  );
-  router.post(
-    '/',
-    requirePermission('roles', 'FULL'),
-    validate({ body: createRoleSchema }),
-    asyncHandler(c.create),
-  );
-  router.get('/:id', requirePermission('roles', 'VIEW'), asyncHandler(c.get));
-  router.patch(
-    '/:id',
-    requirePermission('roles', 'FULL'),
-    validate({ body: updateRoleSchema }),
-    asyncHandler(c.update),
-  );
-  router.delete('/:id', requirePermission('roles', 'FULL'), asyncHandler(c.remove));
+  const canView = requirePermission('roles', 'VIEW');
+  const canManage = requirePermission('roles', 'FULL');
+
+  router.get('/', canView, validate({ query: listRolesQuerySchema }), controller.list);
+  router.post('/', canManage, validate({ body: createRoleSchema }), controller.create);
+  router.get('/:id', canView, controller.get);
+  router.patch('/:id', canManage, validate({ body: updateRoleSchema }), controller.update);
+  router.delete('/:id', canManage, controller.remove);
   return router;
 }

@@ -9,46 +9,57 @@ import {
   updatePhaseSchema,
   updateProjectSchema,
 } from '@site/shared';
-import { asyncHandler as h } from '../../common/http/async-handler';
 import { requirePermission } from '../../common/http/require-permission';
 import { validate } from '../../common/http/validate';
-import type { ProjectController } from './projects.controller';
+import type { createProjectController } from './projects.controller';
 
-const read = requirePermission('projects', 'VIEW');
-const write = requirePermission('projects', 'FULL');
+type ProjectController = ReturnType<typeof createProjectController>;
+
+const canView = requirePermission('projects', 'VIEW');
+const canManage = requirePermission('projects', 'FULL');
 
 /** Routes under /projects. */
-export function buildProjectsRouter(c: ProjectController): Router {
+export function buildProjectsRouter(controller: ProjectController): Router {
   const router = Router();
-  router.get('/', read, validate({ query: listProjectsQuerySchema }), h(c.list));
-  router.post('/', write, validate({ body: createProjectSchema }), h(c.create));
-  router.get('/:id', read, h(c.get));
-  router.patch('/:id', write, validate({ body: updateProjectSchema }), h(c.update));
-  router.put('/:id/team', write, validate({ body: setTeamSchema }), h(c.setTeam));
-  router.get('/:id/members', read, h(c.members));
-  router.get('/:id/phases', read, h(c.listPhases));
-  router.post('/:id/phases', write, validate({ body: createPhaseSchema }), h(c.createPhase));
-  router.get('/:id/milestones', read, h(c.listMilestones));
+  router.get('/', canView, validate({ query: listProjectsQuerySchema }), controller.list);
+  router.post('/', canManage, validate({ body: createProjectSchema }), controller.create);
+  router.get('/:id', canView, controller.get);
+  router.patch('/:id', canManage, validate({ body: updateProjectSchema }), controller.update);
+  router.put('/:id/team', canManage, validate({ body: setTeamSchema }), controller.setTeam);
+  router.get('/:id/members', canView, controller.members);
+  router.get('/:id/phases', canView, controller.listPhases);
+  router.post(
+    '/:id/phases',
+    canManage,
+    validate({ body: createPhaseSchema }),
+    controller.createPhase,
+  );
+  router.get('/:id/milestones', canView, controller.listMilestones);
   router.post(
     '/:id/milestones',
-    write,
+    canManage,
     validate({ body: createMilestoneSchema }),
-    h(c.createMilestone),
+    controller.createMilestone,
   );
   return router;
 }
 
 /** Routes addressed by a phase or milestone id (mounted at the API root). */
-export function buildPlanItemsRouter(c: ProjectController): Router {
+export function buildPlanItemsRouter(controller: ProjectController): Router {
   const router = Router();
-  router.patch('/phases/:id', write, validate({ body: updatePhaseSchema }), h(c.updatePhase));
-  router.delete('/phases/:id', write, h(c.deletePhase));
+  router.patch(
+    '/phases/:id',
+    canManage,
+    validate({ body: updatePhaseSchema }),
+    controller.updatePhase,
+  );
+  router.delete('/phases/:id', canManage, controller.deletePhase);
   router.patch(
     '/milestones/:id',
-    write,
+    canManage,
     validate({ body: updateMilestoneSchema }),
-    h(c.updateMilestone),
+    controller.updateMilestone,
   );
-  router.delete('/milestones/:id', write, h(c.deleteMilestone));
+  router.delete('/milestones/:id', canManage, controller.deleteMilestone);
   return router;
 }

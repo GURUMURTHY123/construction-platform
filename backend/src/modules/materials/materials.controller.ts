@@ -2,58 +2,53 @@ import type { ListMaterialsQuery, ListMovementsQuery } from '@site/shared';
 import type { Request, Response } from 'express';
 import { requireUser } from '../../common/context';
 import { toPageRequest } from '../../common/pagination';
+import { validatedQuery } from '../../common/http/request';
 import { toMaterialDto, toMovementDto } from './materials.mapper';
 import type { MaterialService } from './materials.service';
 
-const SORTABLE = ['name', 'sku', 'unitCost', 'onHand', 'createdAt'];
+const SORTABLE_FIELDS = ['name', 'sku', 'unitCost', 'onHand', 'createdAt'];
 
-export class MaterialController {
-  constructor(private readonly materials: MaterialService) {}
+export function createMaterialController(materials: MaterialService) {
+  return {
+    async list(req: Request, res: Response) {
+      const query = validatedQuery<ListMaterialsQuery>(req);
+      const page = await materials.list(
+        requireUser(req),
+        query,
+        toPageRequest(query, SORTABLE_FIELDS, 'name:asc'),
+      );
+      res.json({ ...page, data: page.data.map(toMaterialDto) });
+    },
 
-  list = async (req: Request, res: Response) => {
-    const query = req.query as unknown as ListMaterialsQuery;
-    const page = await this.materials.list(
-      requireUser(req),
-      query,
-      toPageRequest(query, SORTABLE, 'name:asc'),
-    );
-    res.json({ ...page, data: page.data.map(toMaterialDto) });
-  };
+    async get(req: Request<{ id: string }>, res: Response) {
+      res.json(toMaterialDto(await materials.get(requireUser(req), req.params.id)));
+    },
 
-  get = async (req: Request, res: Response) => {
-    res.json(toMaterialDto(await this.materials.get(requireUser(req), req.params.id!)));
-  };
+    async create(req: Request, res: Response) {
+      res.status(201).json(toMaterialDto(await materials.create(requireUser(req), req.body)));
+    },
 
-  create = async (req: Request, res: Response) => {
-    res.status(201).json(toMaterialDto(await this.materials.create(requireUser(req), req.body)));
-  };
+    async update(req: Request<{ id: string }>, res: Response) {
+      res.json(toMaterialDto(await materials.update(requireUser(req), req.params.id, req.body)));
+    },
 
-  update = async (req: Request, res: Response) => {
-    res.json(
-      toMaterialDto(await this.materials.update(requireUser(req), req.params.id!, req.body)),
-    );
-  };
+    async receive(req: Request<{ id: string }>, res: Response) {
+      res.json(toMaterialDto(await materials.receive(requireUser(req), req.params.id, req.body)));
+    },
 
-  receive = async (req: Request, res: Response) => {
-    res.json(
-      toMaterialDto(await this.materials.receive(requireUser(req), req.params.id!, req.body)),
-    );
-  };
+    async adjust(req: Request<{ id: string }>, res: Response) {
+      res.json(toMaterialDto(await materials.adjust(requireUser(req), req.params.id, req.body)));
+    },
 
-  adjust = async (req: Request, res: Response) => {
-    res.json(
-      toMaterialDto(await this.materials.adjust(requireUser(req), req.params.id!, req.body)),
-    );
-  };
-
-  movements = async (req: Request, res: Response) => {
-    const query = req.query as unknown as ListMovementsQuery;
-    const page = await this.materials.listMovements(
-      requireUser(req),
-      req.params.id!,
-      query,
-      toPageRequest(query, ['createdAt'], 'createdAt:desc'),
-    );
-    res.json({ ...page, data: page.data.map(toMovementDto) });
+    async movements(req: Request<{ id: string }>, res: Response) {
+      const query = validatedQuery<ListMovementsQuery>(req);
+      const page = await materials.listMovements(
+        requireUser(req),
+        req.params.id,
+        query,
+        toPageRequest(query, ['createdAt'], 'createdAt:desc'),
+      );
+      res.json({ ...page, data: page.data.map(toMovementDto) });
+    },
   };
 }

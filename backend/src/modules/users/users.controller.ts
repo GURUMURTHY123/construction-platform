@@ -2,34 +2,37 @@ import type { ListUsersQuery } from '@site/shared';
 import type { Request, Response } from 'express';
 import { requireUser } from '../../common/context';
 import { toPageRequest } from '../../common/pagination';
+import { validatedQuery } from '../../common/http/request';
 import { scopeOf } from '../../common/tenancy';
 import { toUserDto } from './users.mapper';
 import type { UserService } from './users.service';
 
-export class UserController {
-  constructor(private readonly users: UserService) {}
+export function createUserController(users: UserService) {
+  return {
+    async list(req: Request, res: Response) {
+      const scope = scopeOf(requireUser(req));
+      const query = validatedQuery<ListUsersQuery>(req);
+      const page = await users.list(
+        scope,
+        query,
+        toPageRequest(query, ['name', 'email', 'createdAt'], 'name:asc'),
+      );
+      res.json({ ...page, data: page.data.map(toUserDto) });
+    },
 
-  list = async (req: Request, res: Response) => {
-    const scope = scopeOf(requireUser(req));
-    const query = req.query as unknown as ListUsersQuery;
-    const page = await this.users.list(
-      scope,
-      query,
-      toPageRequest(query, ['name', 'email', 'createdAt'], 'name:asc'),
-    );
-    res.json({ ...page, data: page.data.map(toUserDto) });
-  };
+    async get(req: Request<{ id: string }>, res: Response) {
+      const scope = scopeOf(requireUser(req));
+      res.json(toUserDto(await users.get(scope, req.params.id)));
+    },
 
-  get = async (req: Request, res: Response) => {
-    res.json(toUserDto(await this.users.get(scopeOf(requireUser(req)), req.params.id!)));
-  };
+    async create(req: Request, res: Response) {
+      const scope = scopeOf(requireUser(req));
+      res.status(201).json(toUserDto(await users.create(scope, req.body)));
+    },
 
-  create = async (req: Request, res: Response) => {
-    res.status(201).json(toUserDto(await this.users.create(scopeOf(requireUser(req)), req.body)));
-  };
-
-  update = async (req: Request, res: Response) => {
-    const actor = requireUser(req);
-    res.json(toUserDto(await this.users.update(scopeOf(actor), actor, req.params.id!, req.body)));
+    async update(req: Request<{ id: string }>, res: Response) {
+      const actor = requireUser(req);
+      res.json(toUserDto(await users.update(scopeOf(actor), actor, req.params.id, req.body)));
+    },
   };
 }

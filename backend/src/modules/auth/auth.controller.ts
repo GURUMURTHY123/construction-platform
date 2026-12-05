@@ -2,23 +2,25 @@ import type { Request, Response } from 'express';
 import { requireUser } from '../../common/context';
 import type { AuthService } from './auth.service';
 
-export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+export function createAuthController(auth: AuthService) {
+  return {
+    async login(req: Request, res: Response) {
+      const { email, password } = req.body;
+      res.json(await auth.login(email, password));
+    },
 
-  login = async (req: Request, res: Response) => {
-    res.json(await this.auth.login(req.body.email, req.body.password));
-  };
+    async refresh(req: Request, res: Response) {
+      res.json(await auth.refresh(req.body.refreshToken));
+    },
 
-  refresh = async (req: Request, res: Response) => {
-    res.json(await this.auth.refresh(req.body.refreshToken));
-  };
+    async logout(req: Request, res: Response) {
+      await auth.logout(req.body.refreshToken);
+      res.status(204).end();
+    },
 
-  logout = async (req: Request, res: Response) => {
-    await this.auth.logout(req.body.refreshToken);
-    res.status(204).end();
-  };
-
-  me = async (req: Request, res: Response) => {
-    res.json(await this.auth.me(requireUser(req).id));
+    async me(req: Request, res: Response) {
+      const user = requireUser(req);
+      res.json(await auth.me(user.id));
+    },
   };
 }

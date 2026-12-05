@@ -5,7 +5,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { loadEnv } from '../src/config/env';
 import { AppError, conflict, notFound } from '../src/common/errors';
-import { asyncHandler } from '../src/common/http/async-handler';
 import { errorHandler } from '../src/common/http/error-handler';
 import { requestId } from '../src/common/http/request-id';
 import { validate } from '../src/common/http/validate';
@@ -103,10 +102,10 @@ describe('error handler', () => {
   app.get('/not-found', () => {
     throw notFound('Widget');
   });
-  app.get(
-    '/async-throw',
-    asyncHandler(async () => Promise.reject(new AppError(418, 'TEAPOT', 'short and stout'))),
-  );
+  app.get('/async-throw', async () => {
+    // Express 5 sends a rejected async handler to the error handler on its own.
+    throw new AppError(418, 'TEAPOT', 'short and stout');
+  });
   app.get('/bug', () => {
     throw new Error('secret internal detail /etc/passwd');
   });
@@ -135,7 +134,7 @@ describe('error handler', () => {
     expect(res.body.error.message).toBe('Widget not found');
   });
 
-  it('forwards rejected promises from async handlers', async () => {
+  it('sends errors thrown inside async handlers to the error handler', async () => {
     const res = await request(app).get('/async-throw');
     expect(res.status).toBe(418);
   });
