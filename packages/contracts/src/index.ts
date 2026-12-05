@@ -10,3 +10,6 @@ export * from './tasks';
 export * from './audit';
 export * from './notifications';
 export * from './materials';
+export * from './approvals';
+export * from './material-requests';
+export * from './budget';
