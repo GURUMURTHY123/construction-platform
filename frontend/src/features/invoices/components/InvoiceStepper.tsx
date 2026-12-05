@@ -56,7 +56,8 @@ export function InvoiceStepper({ status }: { status: InvoiceStatus }) {
               <span
                 className={cn(
                   'text-xs',
-                  index === current ? 'font-semibold text-ink' : 'text-ink-muted',
+                  // On a phone only the current step keeps its label, so the tracker fits the card.
+                  index === current ? 'font-semibold text-ink' : 'hidden text-ink-muted sm:inline',
                 )}
               >
                 {INVOICE_STATUS_LABEL[step]}
