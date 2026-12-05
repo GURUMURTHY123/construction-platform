@@ -51,15 +51,11 @@ describe('assignment notifications', () => {
 
   it('does not notify someone about their own action', async () => {
     const before = (await mine(orgA.tokens.siteEngineer)).total;
-    await env
-      .http()
-      .post('/api/v1/tasks')
-      .set(engineer())
-      .send({
-        projectId: project.id,
-        title: 'Self assigned',
-        assigneeId: orgA.users.siteEngineer.id,
-      });
+    await env.http().post('/api/v1/tasks').set(engineer()).send({
+      projectId: project.id,
+      title: 'Self assigned',
+      assigneeId: orgA.users.siteEngineer.id,
+    });
     expect((await mine(orgA.tokens.siteEngineer)).total).toBe(before);
   });
 

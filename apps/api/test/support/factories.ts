@@ -219,3 +219,36 @@ export async function createContractorLogin(
   const res = await login(env, user.email);
   return { user, token: res.body.accessToken as string };
 }
+
+export const materialBody = (over: Record<string, unknown> = {}) => ({
+  sku: `CEM-${Math.random().toString(36).slice(2, 7)}`.toUpperCase(),
+  name: 'Portland cement 50kg',
+  unit: 'BAG',
+  unitCost: 385.5,
+  onHand: 100,
+  reorderLevel: 10,
+  supplier: 'Shree Traders',
+  ...over,
+});
+
+export async function createMaterial(
+  env: TestEnv,
+  token: string,
+  over: Record<string, unknown> = {},
+) {
+  const res = await env
+    .http()
+    .post('/api/v1/materials')
+    .set(bearer(token))
+    .send(materialBody(over));
+  if (res.status !== 201)
+    throw new Error(`createMaterial failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as {
+    id: string;
+    sku: string;
+    onHand: number;
+    reserved: number;
+    available: number;
+    version: number;
+  };
+}

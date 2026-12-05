@@ -9,3 +9,4 @@ export * from './projects';
 export * from './tasks';
 export * from './audit';
 export * from './notifications';
+export * from './materials';

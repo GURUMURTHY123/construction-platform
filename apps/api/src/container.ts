@@ -16,6 +16,13 @@ import { registerNotificationRules } from './modules/notifications/notification.
 import { NotificationController } from './modules/notifications/notifications.controller';
 import { NotificationRepository } from './modules/notifications/notifications.repository';
 import { NotificationService } from './modules/notifications/notifications.service';
+import { InventoryService } from './modules/materials/inventory.service';
+import { MaterialController } from './modules/materials/materials.controller';
+import {
+  MaterialRepository,
+  StockMovementRepository,
+} from './modules/materials/materials.repository';
+import { MaterialService } from './modules/materials/materials.service';
 import { registerRealtimePublisher } from './infrastructure/realtime/realtime-publisher';
 import { SocketGateway } from './infrastructure/realtime/socket-gateway';
 import { MongoSequenceGenerator } from './infrastructure/db/mongo-sequence-generator';
@@ -77,6 +84,8 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   const commentRepository = new CommentRepository();
   const auditRepository = new AuditRepository();
   const notificationRepository = new NotificationRepository();
+  const materialRepository = new MaterialRepository();
+  const movementRepository = new StockMovementRepository();
 
   const accessTokens = new AccessTokenService(env.JWT_ACCESS_SECRET, env.ACCESS_TOKEN_TTL);
   const refreshTokens = new RefreshTokenStore(env.REFRESH_TOKEN_TTL_DAYS, clock);
@@ -106,6 +115,13 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   );
   const commentService = new CommentService(commentRepository, taskService, bus);
 
+  const inventoryService = new InventoryService(materialRepository, movementRepository, bus);
+  const materialService = new MaterialService(
+    materialRepository,
+    movementRepository,
+    inventoryService,
+    bus,
+  );
   const auditService = new AuditService(auditRepository, projectAccess);
   const notificationService = new NotificationService(notificationRepository, bus, clock);
   const deadlineScanner = new DeadlineScanner(notificationService, clock);
@@ -143,6 +159,8 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       comments: commentRepository,
       audit: auditRepository,
       notifications: notificationRepository,
+      materials: materialRepository,
+      movements: movementRepository,
     },
     services: {
       auth: authService,
@@ -155,6 +173,8 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       tasks: taskService,
       comments: commentService,
       audit: auditService,
+      inventory: inventoryService,
+      materials: materialService,
       notifications: notificationService,
       deadlineScanner,
       projectAccess,
@@ -168,6 +188,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       projects: new ProjectController(projectService, planService),
       tasks: new TaskController(taskService, commentService),
       audit: new AuditController(auditService),
+      materials: new MaterialController(materialService),
       notifications: new NotificationController(notificationService),
     },
   };

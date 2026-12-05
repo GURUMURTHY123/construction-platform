@@ -8,6 +8,7 @@ import { errorHandler } from './core/http/error-handler';
 import { requestId } from './core/http/request-id';
 import { buildAuthRouter } from './modules/auth/auth.routes';
 import { buildAuditRouter } from './modules/audit/audit.routes';
+import { buildMaterialsRouter } from './modules/materials/materials.routes';
 import { buildNotificationsRouter } from './modules/notifications/notifications.routes';
 import { buildOrganizationsRouter } from './modules/organizations/organizations.routes';
 import { buildPlanItemsRouter, buildProjectsRouter } from './modules/projects/projects.routes';
@@ -38,6 +39,7 @@ export function createApp(container: Container) {
   api.use('/users', auth, buildUsersRouter(container.controllers.users));
   api.use('/projects', auth, buildProjectsRouter(container.controllers.projects));
   api.use('/tasks', auth, buildTasksRouter(container.controllers.tasks));
+  api.use('/materials', auth, buildMaterialsRouter(container.controllers.materials));
   api.use('/audit-logs', auth, buildAuditRouter(container.controllers.audit));
   api.use('/notifications', auth, buildNotificationsRouter(container.controllers.notifications));
   api.use('/', auth, buildPlanItemsRouter(container.controllers.projects));

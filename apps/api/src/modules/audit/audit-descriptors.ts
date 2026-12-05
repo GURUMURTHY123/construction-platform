@@ -11,6 +11,8 @@ import type { DomainEvent } from '../../core/events';
  */
 export interface AuditDescriptor {
   resourceType: string;
+  /** Return false to leave this particular event out of the trail. */
+  include?(event: DomainEvent): boolean;
   resourceId(event: DomainEvent): string | null;
   summary(event: DomainEvent): string;
   meta?(event: DomainEvent): FieldChange[];
@@ -64,5 +66,22 @@ export const AUDIT_DESCRIPTORS: Partial<Record<EventType, AuditDescriptor>> = {
     resourceType: 'milestone',
     resourceId: (e) => p(e).id ?? null,
     summary: (e) => `Milestone "${p(e).name}" is ${String(p(e).status ?? '').toLowerCase()}`,
+  },
+  'material.updated': {
+    resourceType: 'material',
+    // Stock moved by requests is already described by the request's own events; keep manual changes here.
+    include: (e) => ['CREATE', 'EDIT', 'ADJUST', 'RECEIPT'].includes(p(e).reason),
+    resourceId: (e) => p(e).material?.id ?? null,
+    summary: (e) => {
+      const m = p(e).material;
+      const what: Record<string, string> = {
+        CREATE: 'Added material',
+        EDIT: 'Edited material',
+        ADJUST: 'Adjusted stock of',
+        RECEIPT: 'Received stock of',
+      };
+      return `${what[p(e).reason] ?? 'Changed'} ${m?.sku} "${m?.name}"`;
+    },
+    meta: changesOf,
   },
 };

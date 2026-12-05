@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { applyCollectionValidators } from './validators';
 
 /**
  * Index declarations live next to each schema; this builds every registered model's indexes and waits for
@@ -6,4 +7,5 @@ import mongoose from 'mongoose';
  */
 export async function ensureIndexes(): Promise<void> {
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+  await applyCollectionValidators();
 }

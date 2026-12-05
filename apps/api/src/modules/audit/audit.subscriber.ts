@@ -12,7 +12,7 @@ export function registerAuditSubscriber(
 ): () => void {
   return bus.subscribe('*', async (event) => {
     const descriptor = descriptors[event.type];
-    if (!descriptor) return;
+    if (!descriptor || descriptor.include?.(event) === false) return;
     const actor = event.actorId ? await users.findByIdForAuth(event.actorId) : null;
     await audit.insert(
       { organizationId: event.organizationId },

@@ -66,7 +66,7 @@ export const SYSTEM_ROLE_PERMISSIONS: Record<RoleKey, PermissionMap> = {
     users: 'VIEW',
     projects: 'FULL',
     tasks: 'FULL',
-    inventory: 'EDIT',
+    inventory: 'FULL',
     approvals: 'EDIT',
     contractors: 'EDIT',
     invoices: 'EDIT',
