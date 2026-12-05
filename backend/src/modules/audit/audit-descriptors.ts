@@ -84,4 +84,36 @@ export const AUDIT_DESCRIPTORS: Partial<Record<EventType, AuditDescriptor>> = {
     },
     meta: changesOf,
   },
+  'materialRequest.created': {
+    resourceType: 'materialRequest',
+    resourceId: (e) => p(e).request?.id ?? null,
+    summary: (e) => `Requested ${p(e).request?.quantity} x ${p(e).request?.materialName}`,
+  },
+  'materialRequest.updated': {
+    resourceType: 'materialRequest',
+    resourceId: (e) => p(e).request?.id ?? null,
+    summary: (e) =>
+      `Material request for ${p(e).request?.materialName} is ${String(p(e).status).toLowerCase()}`,
+  },
+  'approval.created': {
+    resourceType: 'approval',
+    resourceId: (e) => p(e).approval?.id ?? null,
+    summary: (e) => `Asked for approval: ${p(e).approval?.title}`,
+  },
+  'approval.updated': {
+    resourceType: 'approval',
+    resourceId: (e) => p(e).approval?.id ?? null,
+    summary: (e) => {
+      const verb: Record<string, string> = {
+        APPROVE: 'Approved',
+        REJECT: 'Rejected',
+        CANCEL: 'Cancelled',
+      };
+      return `${verb[p(e).decision] ?? 'Updated'}: ${p(e).approval?.title}`;
+    },
+    meta: (e) => [
+      { field: 'comment', oldValue: null, newValue: p(e).comment ?? '' },
+      { field: 'status', oldValue: null, newValue: p(e).approval?.status },
+    ],
+  },
 };

@@ -104,6 +104,11 @@ export class InventoryService {
     delta: StockDelta,
     ctx: MovementContext,
   ): Promise<Material> {
+    // A repeat of an operation we already recorded changes nothing.
+    if (await this.movements.findOne(scope, { uniqueKey: ctx.uniqueKey })) {
+      return this.materials.getOrThrow(scope, materialId, 'Material');
+    }
+
     const updated = await this.materials.applyDelta(scope, materialId, delta);
     if (!updated) throw await this.explainRefusal(scope, materialId, type, quantity);
 

@@ -7,6 +7,8 @@ import { authenticate } from './common/http/authenticate';
 import { errorHandler } from './common/http/error-handler';
 import { requestId } from './common/http/request-id';
 import { buildAuthRouter } from './modules/auth/auth.routes';
+import { buildApprovalsRouter, buildWorkflowsRouter } from './modules/approvals/approvals.routes';
+import { buildMaterialRequestsRouter } from './modules/material-requests/material-requests.routes';
 import { buildAuditRouter } from './modules/audit/audit.routes';
 import { buildMaterialsRouter } from './modules/materials/materials.routes';
 import { buildNotificationsRouter } from './modules/notifications/notifications.routes';
@@ -39,6 +41,13 @@ export function createApp(container: Container) {
   api.use('/users', auth, buildUsersRouter(container.controllers.users));
   api.use('/projects', auth, buildProjectsRouter(container.controllers.projects));
   api.use('/tasks', auth, buildTasksRouter(container.controllers.tasks));
+  api.use('/approvals', auth, buildApprovalsRouter(container.controllers.approvals));
+  api.use('/approval-workflows', auth, buildWorkflowsRouter(container.controllers.approvals));
+  api.use(
+    '/material-requests',
+    auth,
+    buildMaterialRequestsRouter(container.controllers.materialRequests),
+  );
   api.use('/materials', auth, buildMaterialsRouter(container.controllers.materials));
   api.use('/audit-logs', auth, buildAuditRouter(container.controllers.audit));
   api.use('/notifications', auth, buildNotificationsRouter(container.controllers.notifications));

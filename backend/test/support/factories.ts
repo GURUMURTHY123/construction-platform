@@ -252,3 +252,61 @@ export async function createMaterial(
     version: number;
   };
 }
+
+/** An extra site engineer in `org`, with a login token. */
+export async function addEngineer(env: TestEnv, org: OrgFixture, label: string) {
+  const user = await createUserWithRole(env, {
+    organizationId: org.organization.id,
+    roleKey: 'SITE_ENGINEER',
+    email: `${label}@${org.organization.slug}.test`,
+  });
+  const res = await login(env, user.email);
+  return { user, token: res.body.accessToken as string };
+}
+
+/** A project managed by the org's manager whose engineers are exactly `engineerIds`. */
+export async function createProjectWithEngineers(
+  env: TestEnv,
+  org: OrgFixture,
+  engineerIds: string[],
+  over: Record<string, unknown> = {},
+) {
+  const project = await createProject(env, org.tokens.projectManager, over);
+  const res = await env
+    .http()
+    .put(`/api/v1/projects/${project.id}/team`)
+    .set(bearer(org.tokens.projectManager))
+    .send({
+      version: project.version,
+      team: [
+        { userId: org.users.projectManager.id, projectRole: 'MANAGER' },
+        ...engineerIds.map((userId) => ({ userId, projectRole: 'ENGINEER' })),
+      ],
+    });
+  if (res.status !== 200) throw new Error(`team failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as { id: string; code: string; version: number };
+}
+
+export function requestMaterial(
+  env: TestEnv,
+  token: string,
+  body: { projectId: string; materialId: string; quantity: number; note?: string },
+  idempotencyKey?: string,
+) {
+  const request = env.http().post('/api/v1/material-requests').set(bearer(token));
+  if (idempotencyKey !== undefined) request.set('idempotency-key', idempotencyKey);
+  return request.send(body);
+}
+
+export const decide = (
+  env: TestEnv,
+  token: string,
+  approvalId: string,
+  decision: 'APPROVE' | 'REJECT',
+  comment?: string,
+) =>
+  env
+    .http()
+    .post(`/api/v1/approvals/${approvalId}/decision`)
+    .set(bearer(token))
+    .send({ decision, ...(comment ? { comment } : {}) });

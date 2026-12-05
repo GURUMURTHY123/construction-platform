@@ -6,6 +6,23 @@ import { AccessTokenService } from './modules/auth/access-token-service';
 import { BcryptHasher } from './modules/auth/bcrypt-hasher';
 import { InMemoryEventBus } from './common/in-memory-event-bus';
 import { createAuthController } from './modules/auth/auth.controller';
+import { ApproverResolver } from './modules/approvals/approver-resolver';
+import { ApprovalEngine } from './modules/approvals/approval-engine';
+import { ApprovalHandlerRegistry } from './modules/approvals/approval-handler';
+import { buildApprovalNotificationRules } from './modules/approvals/approval-notification-rules';
+import { createApprovalController } from './modules/approvals/approvals.controller';
+import {
+  ApprovalRepository,
+  ApprovalWorkflowRepository,
+} from './modules/approvals/approvals.repository';
+import { ApprovalService } from './modules/approvals/approvals.service';
+import { WorkflowProvider } from './modules/approvals/workflow-provider';
+import { MongoExpenseRecorder } from './modules/budget/expense-recorder';
+import { ExpenseRepository } from './modules/budget/expenses.repository';
+import { MaterialRequestApprovalHandler } from './modules/material-requests/material-request.handler';
+import { createMaterialRequestController } from './modules/material-requests/material-requests.controller';
+import { MaterialRequestRepository } from './modules/material-requests/material-requests.repository';
+import { MaterialRequestService } from './modules/material-requests/material-requests.service';
 import { createAuditController } from './modules/audit/audit.controller';
 import { AuditRepository } from './modules/audit/audit.repository';
 import { AuditService } from './modules/audit/audit.service';
@@ -86,6 +103,10 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   const notificationRepository = new NotificationRepository();
   const materialRepository = new MaterialRepository();
   const movementRepository = new StockMovementRepository();
+  const approvalRepository = new ApprovalRepository();
+  const workflowRepository = new ApprovalWorkflowRepository();
+  const materialRequestRepository = new MaterialRequestRepository();
+  const expenseRepository = new ExpenseRepository();
 
   const accessTokens = new AccessTokenService(env.JWT_ACCESS_SECRET, env.ACCESS_TOKEN_TTL);
   const refreshTokens = new RefreshTokenStore(env.REFRESH_TOKEN_TTL_DAYS, clock);
@@ -122,13 +143,44 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     inventoryService,
     bus,
   );
+  const expenseRecorder = new MongoExpenseRecorder(expenseRepository);
+
+  // Approvals: one engine, and one handler per kind of thing that can be approved.
+  const workflowProvider = new WorkflowProvider(workflowRepository, roles);
+  const handlerRegistry = new ApprovalHandlerRegistry();
+  const approvalEngine = new ApprovalEngine(
+    approvalRepository,
+    workflowProvider,
+    handlerRegistry,
+    projectAccess,
+    bus,
+    clock,
+  );
+  handlerRegistry.register(
+    new MaterialRequestApprovalHandler(materialRequestRepository, inventoryService, bus, clock),
+  );
+  const approvalService = new ApprovalService(approvalRepository, projectAccess, workflowProvider);
+  const materialRequestService = new MaterialRequestService(
+    materialRequestRepository,
+    materialRepository,
+    projects,
+    inventoryService,
+    approvalEngine,
+    expenseRecorder,
+    projectAccess,
+    bus,
+    clock,
+  );
   const auditService = new AuditService(auditRepository, projectAccess);
   const notificationService = new NotificationService(notificationRepository, bus, clock);
   const deadlineScanner = new DeadlineScanner(notificationService, clock);
 
   // Event subscribers: side effects that react to what services announce.
   registerAuditSubscriber(bus, auditRepository, users);
-  registerNotificationRules(bus, notificationService, coreNotificationRules);
+  registerNotificationRules(bus, notificationService, [
+    ...coreNotificationRules,
+    ...buildApprovalNotificationRules(new ApproverResolver(users, projects)),
+  ]);
   registerCommentCleanup(bus, commentRepository);
 
   // Realtime: the gateway is attached to the HTTP server later (main.ts or a test).
@@ -161,6 +213,9 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       notifications: notificationRepository,
       materials: materialRepository,
       movements: movementRepository,
+      approvals: approvalRepository,
+      materialRequests: materialRequestRepository,
+      expenses: expenseRepository,
     },
     services: {
       auth: authService,
@@ -175,6 +230,9 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       audit: auditService,
       inventory: inventoryService,
       materials: materialService,
+      approvals: approvalService,
+      approvalEngine,
+      materialRequests: materialRequestService,
       notifications: notificationService,
       deadlineScanner,
       projectAccess,
@@ -189,6 +247,8 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       tasks: createTaskController(taskService, commentService),
       audit: createAuditController(auditService),
       materials: createMaterialController(materialService),
+      approvals: createApprovalController(approvalService, approvalEngine),
+      materialRequests: createMaterialRequestController(materialRequestService),
       notifications: createNotificationController(notificationService),
     },
   };
