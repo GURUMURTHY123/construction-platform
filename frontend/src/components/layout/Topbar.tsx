@@ -1,7 +1,7 @@
 import { Menu, Search } from 'lucide-react';
 import { IconButton, Input } from '@/components/ui';
+import { NotificationCenter } from '@/features/notifications';
 import { ConnectionIndicator } from './ConnectionIndicator';
-import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from './ThemeToggle';
 import { UserMenu } from './UserMenu';
 import { useTopbarTitle } from './page-title';
@@ -10,15 +10,9 @@ interface TopbarProps {
   /** Opens the mobile navigation drawer. The hamburger only shows on small screens. */
   onOpenNavigation: () => void;
   navigationOpen?: boolean;
-  /** Wire to the real unread count when notifications exist. */
-  unreadNotifications?: number;
 }
 
-export function Topbar({
-  onOpenNavigation,
-  navigationOpen = false,
-  unreadNotifications = 0,
-}: TopbarProps) {
+export function Topbar({ onOpenNavigation, navigationOpen = false }: TopbarProps) {
   const title = useTopbarTitle();
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-surface-raised/90 px-4 backdrop-blur sm:px-6">
@@ -45,7 +39,7 @@ export function Topbar({
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
         <ConnectionIndicator />
-        <NotificationBell unreadCount={unreadNotifications} />
+        <NotificationCenter />
         <ThemeToggle />
         <UserMenu />
       </div>
