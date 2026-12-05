@@ -34,9 +34,14 @@ export class AccessTokenService {
   }
 
   verify(token: string): AuthUser {
+    return this.verifyWithExpiry(token).user;
+  }
+
+  /** Same as verify, plus when the token stops being valid (sockets close their connection then). */
+  verifyWithExpiry(token: string): { user: AuthUser; expiresAt: Date } {
     try {
-      const claims = jwt.verify(token, this.secret) as Claims;
-      return {
+      const claims = jwt.verify(token, this.secret) as Claims & { exp: number };
+      const user: AuthUser = {
         id: claims.sub,
         name: claims.name,
         organizationId: claims.org,
@@ -45,6 +50,7 @@ export class AccessTokenService {
         permissions: claims.perms,
         contractorId: claims.contractorId,
       };
+      return { user, expiresAt: new Date(claims.exp * 1000) };
     } catch {
       throw unauthorized('Invalid or expired token');
     }

@@ -6,6 +6,8 @@ import { AccessTokenService } from './infrastructure/auth/access-token-service';
 import { BcryptHasher } from './infrastructure/auth/bcrypt-hasher';
 import { InMemoryEventBus } from './infrastructure/events/in-memory-event-bus';
 import { AuthController } from './modules/auth/auth.controller';
+import { registerRealtimePublisher } from './infrastructure/realtime/realtime-publisher';
+import { SocketGateway } from './infrastructure/realtime/socket-gateway';
 import { MongoSequenceGenerator } from './infrastructure/db/mongo-sequence-generator';
 import { DbProjectAccess, NoAssignments } from './modules/projects/project-access';
 import type { ContractorAssignmentLookup } from './modules/projects/project-access';
@@ -94,6 +96,10 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
 
   // Event subscribers: side effects that react to what services announce.
   registerCommentCleanup(bus, commentRepository);
+
+  // Realtime: the gateway is attached to the HTTP server later (main.ts or a test).
+  const gateway = new SocketGateway(accessTokens, projectAccess, env.CORS_ORIGIN.split(','));
+  registerRealtimePublisher(bus, gateway);
   const authService = new AuthService(
     users,
     hasher,
@@ -130,7 +136,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       comments: commentService,
       projectAccess,
     },
-    infrastructure: { accessTokens, refreshTokens },
+    infrastructure: { accessTokens, refreshTokens, gateway },
     controllers: {
       auth: new AuthController(authService),
       organizations: new OrganizationController(organizationService),
