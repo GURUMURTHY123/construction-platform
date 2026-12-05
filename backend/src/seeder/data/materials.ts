@@ -1,0 +1,191 @@
+import type { MaterialUnit } from '@site/shared';
+
+export interface MaterialSeed {
+  sku: string;
+  name: string;
+  unit: MaterialUnit;
+  unitCost: number;
+  /** Stock for a well stocked material; low and reserved materials derive theirs from it. */
+  onHand: number;
+  reorderLevel: number;
+}
+
+/** A catalogue of 22 common materials; each organization stocks 20 of them (see seed-materials.ts). */
+export const MATERIAL_CATALOGUE: MaterialSeed[] = [
+  {
+    sku: 'CEM-OPC53',
+    name: 'OPC 53 grade cement, 50 kg',
+    unit: 'BAG',
+    unitCost: 415,
+    onHand: 800,
+    reorderLevel: 150,
+  },
+  {
+    sku: 'STL-TMT12',
+    name: 'TMT bar Fe500D, 12 mm',
+    unit: 'KILOGRAM',
+    unitCost: 66,
+    onHand: 6000,
+    reorderLevel: 1500,
+  },
+  {
+    sku: 'STL-TMT16',
+    name: 'TMT bar Fe500D, 16 mm',
+    unit: 'KILOGRAM',
+    unitCost: 65,
+    onHand: 5000,
+    reorderLevel: 1200,
+  },
+  {
+    sku: 'SND-RIVER',
+    name: 'River sand, washed',
+    unit: 'CUBIC_FEET',
+    unitCost: 58,
+    onHand: 3000,
+    reorderLevel: 600,
+  },
+  {
+    sku: 'AGG-20MM',
+    name: 'Crushed aggregate, 20 mm',
+    unit: 'CUBIC_FEET',
+    unitCost: 46,
+    onHand: 3500,
+    reorderLevel: 700,
+  },
+  {
+    sku: 'BRK-RED',
+    name: 'Red clay brick, first class',
+    unit: 'PIECE',
+    unitCost: 9,
+    onHand: 20000,
+    reorderLevel: 4000,
+  },
+  {
+    sku: 'BLK-AAC',
+    name: 'AAC block, 600 x 200 x 200 mm',
+    unit: 'PIECE',
+    unitCost: 64,
+    onHand: 2500,
+    reorderLevel: 500,
+  },
+  {
+    sku: 'PIP-PVC4',
+    name: 'PVC drainage pipe, 4 inch, 3 m',
+    unit: 'PIECE',
+    unitCost: 640,
+    onHand: 150,
+    reorderLevel: 30,
+  },
+  {
+    sku: 'PIP-CPVC1',
+    name: 'CPVC pipe, 1 inch, 3 m',
+    unit: 'PIECE',
+    unitCost: 385,
+    onHand: 200,
+    reorderLevel: 40,
+  },
+  {
+    sku: 'WIR-CU25',
+    name: 'Copper wire, 2.5 sq mm, 90 m',
+    unit: 'ROLL',
+    unitCost: 2450,
+    onHand: 40,
+    reorderLevel: 10,
+  },
+  {
+    sku: 'ELC-MCB32',
+    name: 'MCB 32 A double pole',
+    unit: 'PIECE',
+    unitCost: 395,
+    onHand: 120,
+    reorderLevel: 25,
+  },
+  {
+    sku: 'ELC-LED18',
+    name: 'LED panel light, 18 W',
+    unit: 'PIECE',
+    unitCost: 540,
+    onHand: 300,
+    reorderLevel: 60,
+  },
+  {
+    sku: 'PNT-EXT20',
+    name: 'Exterior emulsion paint, 20 L',
+    unit: 'CAN',
+    unitCost: 5200,
+    onHand: 60,
+    reorderLevel: 15,
+  },
+  {
+    sku: 'PNT-PRM20',
+    name: 'Wall primer, 20 L',
+    unit: 'CAN',
+    unitCost: 2350,
+    onHand: 60,
+    reorderLevel: 15,
+  },
+  {
+    sku: 'TIL-VIT60',
+    name: 'Vitrified tile, 600 x 600 mm',
+    unit: 'SQUARE_FEET',
+    unitCost: 62,
+    onHand: 4000,
+    reorderLevel: 800,
+  },
+  {
+    sku: 'PLY-MAR12',
+    name: 'Marine plywood, 12 mm',
+    unit: 'SHEET',
+    unitCost: 1850,
+    onHand: 120,
+    reorderLevel: 30,
+  },
+  {
+    sku: 'WPF-CRYS',
+    name: 'Crystalline waterproofing compound',
+    unit: 'KILOGRAM',
+    unitCost: 210,
+    onHand: 500,
+    reorderLevel: 100,
+  },
+  {
+    sku: 'WIR-BIND',
+    name: 'Binding wire, 18 gauge',
+    unit: 'KILOGRAM',
+    unitCost: 82,
+    onHand: 400,
+    reorderLevel: 100,
+  },
+  {
+    sku: 'SHT-PLY18',
+    name: 'Shuttering plywood, 18 mm',
+    unit: 'SHEET',
+    unitCost: 1380,
+    onHand: 200,
+    reorderLevel: 50,
+  },
+  {
+    sku: 'CND-GI25',
+    name: 'GI conduit, 25 mm, 3 m',
+    unit: 'PIECE',
+    unitCost: 215,
+    onHand: 250,
+    reorderLevel: 50,
+  },
+  {
+    sku: 'ADH-TIL20',
+    name: 'Tile adhesive, 20 kg',
+    unit: 'BAG',
+    unitCost: 520,
+    onHand: 150,
+    reorderLevel: 40,
+  },
+  {
+    sku: 'GLS-TMP10',
+    name: 'Toughened glass, 10 mm',
+    unit: 'SQUARE_FEET',
+    unitCost: 240,
+    onHand: 600,
+    reorderLevel: 120,
+  },
+];
