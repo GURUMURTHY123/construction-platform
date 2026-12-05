@@ -49,6 +49,14 @@ export abstract class TenantRepository<T extends object> {
     return rows.map((row) => this.toPlain(row) as Plain<T>);
   }
 
+  /** Runs an aggregation pipeline over this organization's rows only (the tenant match is always first). */
+  async aggregate<R>(scope: TenantScope, pipeline: object[]): Promise<R[]> {
+    return this.model.aggregate([
+      { $match: { organizationId: scope.organizationId } },
+      ...pipeline,
+    ] as never[]) as unknown as Promise<R[]>;
+  }
+
   async count(scope: TenantScope, filter: object = {}): Promise<number> {
     return this.model.countDocuments(this.scoped(scope, filter));
   }

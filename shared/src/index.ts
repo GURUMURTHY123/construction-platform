@@ -15,3 +15,4 @@ export * from './material-requests';
 export * from './budget';
 export * from './contractors';
 export * from './invoices';
+export * from './dashboard';

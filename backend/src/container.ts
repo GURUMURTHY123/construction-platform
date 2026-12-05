@@ -34,6 +34,9 @@ import {
   ProgressRepository,
 } from './modules/contractors/contractors.repository';
 import { ContractorService } from './modules/contractors/contractors.service';
+import { DashboardQueries } from './modules/dashboard/dashboard.queries';
+import { DashboardService } from './modules/dashboard/dashboard.service';
+import { createDashboardController } from './modules/dashboard/dashboard.controller';
 import { BudgetService } from './modules/budget/budget.service';
 import { createBudgetController } from './modules/budget/budget.controller';
 import { InvoiceCost } from './modules/invoices/invoice-cost';
@@ -236,6 +239,18 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     clock,
   );
   const budgetService = new BudgetService(expenseRepository, projects, projectAccess, bus);
+  const dashboardService = new DashboardService(
+    new DashboardQueries(
+      taskRepository,
+      milestones,
+      expenseRepository,
+      materialRequestRepository,
+      assignmentRepository,
+    ),
+    projects,
+    projectAccess,
+    clock,
+  );
   const auditService = new AuditService(auditRepository, projectAccess);
   const notificationService = new NotificationService(notificationRepository, bus, clock);
   const deadlineScanner = new DeadlineScanner(notificationService, clock);
@@ -307,6 +322,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       assignments: assignmentService,
       invoices: invoiceService,
       budget: budgetService,
+      dashboard: dashboardService,
       notifications: notificationService,
       deadlineScanner,
       projectAccess,
@@ -326,6 +342,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       contractors: createContractorController(contractorService, assignmentService),
       invoices: createInvoiceController(invoiceService),
       budget: createBudgetController(budgetService),
+      dashboard: createDashboardController(dashboardService),
       notifications: createNotificationController(notificationService),
     },
   };
