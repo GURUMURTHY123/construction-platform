@@ -1,0 +1,39 @@
+/** Names of domain events published on the server event bus (and relayed to clients over sockets). */
+export const EVENT_TYPES = [
+  'project.created',
+  'project.updated',
+  'task.created',
+  'task.updated',
+  'task.moved',
+  'task.deleted',
+  'comment.created',
+  'material.updated',
+  'materialRequest.created',
+  'materialRequest.updated',
+  'approval.created',
+  'approval.updated',
+  'invoice.updated',
+  'milestone.updated',
+  'document.uploaded',
+  'contractor.assigned',
+  'recurringTemplate.updated',
+] as const;
+export type EventType = (typeof EVENT_TYPES)[number];
+
+/** Events a connected browser should receive, grouped by the room they are sent to. */
+export const PROJECT_ROOM_EVENTS: readonly EventType[] = [
+  'project.updated',
+  'task.created',
+  'task.updated',
+  'task.moved',
+  'task.deleted',
+  'comment.created',
+  'milestone.updated',
+  'document.uploaded',
+  'materialRequest.created',
+  'materialRequest.updated',
+  'approval.created',
+  'approval.updated',
+  'invoice.updated',
+];
+export const ORG_ROOM_EVENTS: readonly EventType[] = ['material.updated', 'project.created'];
