@@ -1,9 +1,4 @@
-import {
-  levelAtLeast,
-  type AccessLevel,
-  type ModuleName,
-  type PermissionMap,
-} from '@site/shared';
+import { levelAtLeast, type AccessLevel, type ModuleName, type PermissionMap } from '@site/shared';
 
 /** True when the permission map grants at least `level` on `module`. Missing map means no access. */
 export function can(

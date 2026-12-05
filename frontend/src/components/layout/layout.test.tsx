@@ -28,6 +28,7 @@ describe('Sidebar navigation', () => {
     expect(linkNames()).toEqual([
       'Dashboard',
       'Projects',
+      'My tasks',
       'Inventory',
       'Approvals',
       'Documents',
@@ -40,9 +41,16 @@ describe('Sidebar navigation', () => {
   });
 
   it('hides everything a contractor cannot access', () => {
-    renderSidebar('CONTRACTOR'); // projects, tasks, invoices, documents only
+    renderSidebar('CONTRACTOR'); // projects, tasks, their contractor profile, invoices, documents
 
-    expect(linkNames()).toEqual(['Dashboard', 'Projects', 'Documents', 'Invoices']);
+    expect(linkNames()).toEqual([
+      'Dashboard',
+      'Projects',
+      'My tasks',
+      'Documents',
+      'Contractors',
+      'Invoices',
+    ]);
     expect(screen.queryByRole('link', { name: 'Budget' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Audit log' })).not.toBeInTheDocument();
   });

@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   Boxes,
   Building2,
+  CheckSquare,
   ClipboardCheck,
   FileText,
   FolderKanban,
@@ -43,6 +44,7 @@ export const NAVIGATION: NavGroup[] = [
     label: 'Operations',
     items: [
       { label: 'Projects', to: '/projects', icon: FolderKanban, module: 'projects', level: 'VIEW' },
+      { label: 'My tasks', to: '/tasks', icon: CheckSquare, module: 'tasks', level: 'VIEW' },
       { label: 'Inventory', to: '/inventory', icon: Boxes, module: 'inventory', level: 'VIEW' },
       {
         label: 'Approvals',

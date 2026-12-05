@@ -46,6 +46,7 @@ function PrivatePage() {
   const { user, can, logout } = useAuth();
   const checks: Array<[ModuleName, AccessLevel]> = [
     ['projects', 'FULL'],
+    ['budget', 'FULL'],
     ['budget', 'EDIT'],
     ['budget', 'VIEW'],
   ];
@@ -105,7 +106,7 @@ describe('session restore', () => {
   });
 
   it('exposes can() that honours access levels', async () => {
-    const user = makeUser('PROJECT_MANAGER'); // projects FULL, budget VIEW
+    const user = makeUser('PROJECT_MANAGER'); // projects FULL, budget EDIT (not FULL)
     localStorage.setItem('siteops.refreshToken', STORED_REFRESH_TOKEN);
     mockFetch((url) =>
       url.endsWith('/auth/refresh')
@@ -116,8 +117,8 @@ describe('session restore', () => {
     renderApp('/');
 
     expect(await screen.findByText('projects:FULL=true')).toBeInTheDocument();
-    expect(screen.getByText('budget:VIEW=true')).toBeInTheDocument();
-    expect(screen.getByText('budget:EDIT=false')).toBeInTheDocument();
+    expect(screen.getByText('budget:EDIT=true')).toBeInTheDocument();
+    expect(screen.getByText('budget:FULL=false')).toBeInTheDocument();
   });
 
   it('signs out: calls the API, clears tokens and returns to login', async () => {
@@ -281,10 +282,10 @@ describe('route guards', () => {
 
   it('shows a friendly no-access page when the permission level is too low', () => {
     renderWithProviders(
-      <RequirePermission module="budget" level="EDIT">
+      <RequirePermission module="budget" level="FULL">
         <p>budget editor</p>
       </RequirePermission>,
-      { user: makeUser('PROJECT_MANAGER') }, // budget: VIEW only
+      { user: makeUser('PROJECT_MANAGER') }, // budget: EDIT, not FULL
     );
 
     expect(screen.getByText('You do not have access to this page')).toBeInTheDocument();
