@@ -18,7 +18,7 @@ services:
     profiles: ['app']
     build:
       context: .
-      dockerfile: apps/api/Dockerfile
+      dockerfile: backend/Dockerfile
     container_name: construction-api
     depends_on:
       mongo:

@@ -4,12 +4,18 @@
   "private": true,
   "description": "Multi-tenant construction site and contractor management platform",
   "type": "module",
-  "engines": { "node": ">=22" },
-  "workspaces": ["apps/*", "packages/*"],
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "backend",
+    "frontend",
+    "shared"
+  ],
   "scripts": {
-    "dev:api": "npm run dev -w @site/api",
-    "dev:web": "npm run dev -w @site/web",
-    "build": "npm run build -w @site/api && npm run build -w @site/web --if-present",
+    "dev:api": "npm run dev -w @site/backend",
+    "dev:web": "npm run dev -w @site/frontend",
+    "build": "npm run build -w @site/backend && npm run build -w @site/frontend --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
     "lint": "eslint .",
@@ -17,7 +23,7 @@
     "format:check": "prettier --check .",
     "db:up": "docker compose up -d mongo",
     "db:down": "docker compose down",
-    "seed": "npm run seed -w @site/api"
+    "seed": "npm run seed -w @site/backend"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
