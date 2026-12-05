@@ -6,6 +6,16 @@ import { AccessTokenService } from './infrastructure/auth/access-token-service';
 import { BcryptHasher } from './infrastructure/auth/bcrypt-hasher';
 import { InMemoryEventBus } from './infrastructure/events/in-memory-event-bus';
 import { AuthController } from './modules/auth/auth.controller';
+import { MongoSequenceGenerator } from './infrastructure/db/mongo-sequence-generator';
+import { DbProjectAccess, NoAssignments } from './modules/projects/project-access';
+import { PlanService } from './modules/projects/plan.service';
+import { ProjectController } from './modules/projects/projects.controller';
+import {
+  MilestoneRepository,
+  PhaseRepository,
+  ProjectRepository,
+} from './modules/projects/projects.repository';
+import { ProjectService } from './modules/projects/projects.service';
 import { OrganizationController } from './modules/organizations/organizations.controller';
 import { OrganizationRepository } from './modules/organizations/organizations.repository';
 import { OrganizationService } from './modules/organizations/organizations.service';
@@ -37,6 +47,11 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   const users = new UserRepository();
   const roles = new RoleRepository();
   const organizations = new OrganizationRepository();
+  const projects = new ProjectRepository();
+  const phases = new PhaseRepository();
+  const milestones = new MilestoneRepository();
+  const sequences = new MongoSequenceGenerator();
+  const projectAccess = new DbProjectAccess(projects, new NoAssignments());
 
   const accessTokens = new AccessTokenService(env.JWT_ACCESS_SECRET, env.ACCESS_TOKEN_TTL);
   const refreshTokens = new RefreshTokenStore(env.REFRESH_TOKEN_TTL_DAYS, clock);
@@ -44,6 +59,15 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   const roleService = new RoleService(roles, users);
   const organizationService = new OrganizationService(organizations, roleService, users, hasher);
   const userService = new UserService(users, roles, hasher);
+  const projectService = new ProjectService(
+    projects,
+    users,
+    milestones,
+    projectAccess,
+    sequences,
+    bus,
+  );
+  const planService = new PlanService(projects, phases, milestones, projectAccess, bus);
   const authService = new AuthService(
     users,
     hasher,
@@ -58,13 +82,16 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     clock,
     bus,
     hasher,
-    repositories: { users, roles, organizations },
+    repositories: { users, roles, organizations, projects, phases, milestones },
     services: {
       auth: authService,
       permissionResolver,
       organizations: organizationService,
       roles: roleService,
       users: userService,
+      projects: projectService,
+      plan: planService,
+      projectAccess,
     },
     infrastructure: { accessTokens, refreshTokens },
     controllers: {
@@ -72,6 +99,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       organizations: new OrganizationController(organizationService),
       roles: new RoleController(roleService),
       users: new UserController(userService),
+      projects: new ProjectController(projectService, planService),
     },
   };
 }

@@ -8,6 +8,7 @@ import { errorHandler } from './core/http/error-handler';
 import { requestId } from './core/http/request-id';
 import { buildAuthRouter } from './modules/auth/auth.routes';
 import { buildOrganizationsRouter } from './modules/organizations/organizations.routes';
+import { buildPlanItemsRouter, buildProjectsRouter } from './modules/projects/projects.routes';
 import { buildRolesRouter } from './modules/roles/roles.routes';
 import { buildUsersRouter } from './modules/users/users.routes';
 
@@ -32,6 +33,8 @@ export function createApp(container: Container) {
   api.use('/organizations', auth, buildOrganizationsRouter(container.controllers.organizations));
   api.use('/roles', auth, buildRolesRouter(container.controllers.roles));
   api.use('/users', auth, buildUsersRouter(container.controllers.users));
+  api.use('/projects', auth, buildProjectsRouter(container.controllers.projects));
+  api.use('/', auth, buildPlanItemsRouter(container.controllers.projects));
   app.use('/api/v1', api);
 
   app.use((req, _res, next) => next(notFound(`Route ${req.method} ${req.path}`)));

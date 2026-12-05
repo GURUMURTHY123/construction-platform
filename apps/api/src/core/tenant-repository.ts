@@ -1,5 +1,5 @@
 import type { Model } from 'mongoose';
-import { notFound } from './errors';
+import { conflict, notFound } from './errors';
 import { isValidId } from './ids';
 import { toPage } from './pagination';
 import type { Page, PageRequest } from './pagination';
@@ -77,6 +77,28 @@ export abstract class TenantRepository<T extends object> {
     // organizationId comes last so a caller can never choose another tenant.
     const created = await this.model.create({ ...data, organizationId: scope.organizationId });
     return this.toPlain(created.toObject()) as Plain<T>;
+  }
+
+  /**
+   * Optimistic update that explains a failure: 404 when the row does not exist, otherwise 409
+   * VERSION_CONFLICT carrying the current state. `present` shapes that state for the caller, so a
+   * conflict response never leaks fields the caller may not see.
+   */
+  async updateVersionedOrThrow(
+    scope: TenantScope,
+    id: string,
+    version: number,
+    patch: object,
+    label: string,
+    present: (current: Plain<T>) => unknown = (current) => current,
+  ): Promise<Plain<T>> {
+    const updated = await this.updateVersioned(scope, id, version, patch);
+    if (updated) return updated;
+    const current = await this.findById(scope, id);
+    if (!current) throw notFound(label);
+    throw conflict('VERSION_CONFLICT', `${label} was changed by someone else`, {
+      current: present(current),
+    });
   }
 
   async deleteById(scope: TenantScope, id: string): Promise<boolean> {

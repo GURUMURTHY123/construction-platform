@@ -14,3 +14,8 @@ export interface StoragePort {
 }
 
 export const systemClock: Clock = { now: () => new Date() };
+
+/** Atomic per-organization counters (project codes, invoice numbers). */
+export interface SequenceGenerator {
+  next(organizationId: string, key: string): Promise<number>;
+}

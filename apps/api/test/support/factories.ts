@@ -121,3 +121,25 @@ export async function createOrgWithUsers(env: TestEnv, slug: string): Promise<Or
     },
   };
 }
+
+export const projectBody = (over: Record<string, unknown> = {}) => ({
+  name: 'Riverside Tower',
+  description: 'Twelve storey residential block',
+  location: { address: '14 Canal Road', city: 'Pune' },
+  budget: 5_000_000,
+  startDate: '2026-01-01',
+  expectedEndDate: '2026-12-31',
+  ...over,
+});
+
+/** Creates a project through the API and returns it. */
+export async function createProject(
+  env: TestEnv,
+  token: string,
+  over: Record<string, unknown> = {},
+) {
+  const res = await env.http().post('/api/v1/projects').set(bearer(token)).send(projectBody(over));
+  if (res.status !== 201)
+    throw new Error(`createProject failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as { id: string; code: string; version: number; team: Array<{ userId: string }> };
+}
