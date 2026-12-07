@@ -46,15 +46,28 @@ to see isolation: the data sets are completely separate.
 Roles are data (one `roles` collection per organization) with an access level per module: `NONE < VIEW < EDIT < FULL`.
 The API enforces them on every route; the web app only hides what you cannot use.
 
-| Role               | Highlights                                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Super Admin        | Creates and suspends organizations. Sees no organization data.                                                      |
-| Organization Admin | Everything inside the organization, including users, custom roles, approval workflows and audit log.                |
-| Project Manager    | Projects, tasks, inventory, approvals, contractors, budget and documents of the projects they belong to.            |
-| Site Engineer      | Tasks and material requests on their projects; read-only on contractors; cannot see budgets.                        |
-| Contractor         | Only their own assignments, tasks, progress, invoices and the documents shared with them. Never other contractors'. |
+| Role               | What they manage                                                                       | Tasks                                                                               | Sees                                                             |
+| ------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Super Admin        | Creates organizations (company details and first admin), suspends and reactivates them | None                                                                                | Platform overview: counts per organization, never their records  |
+| Organization Admin | Everything in the organization: users, custom roles, approval workflows, budget, audit | Creates, assigns, completes and deletes; can be assigned on any project             | The whole organization                                           |
+| Project Manager    | Projects, team, inventory, approvals, contractors, invoices, budget and documents      | Creates, assigns, completes and deletes                                             | The projects whose team they are on                              |
+| Site Engineer      | Material requests and documents; read-only on contractors; no budgets                  | Creates (snags, follow-ups), edits, moves and completes once prerequisites are done | The projects whose team they are on                              |
+| Contractor         | Their progress reports and invoices                                                    | Moves only their own tasks, up to In review, and comments                           | Their own profile, assignments, tasks, invoices and shared files |
 
 Organization admins can create extra roles in **Users → Roles** and change the permission matrix.
+
+**People and logins.** A new user can get a password from the admin, or a one-time **setup link** to choose their own
+(valid 7 days, works once; the admin copies and shares it, since email sending is simulated). A contractor is a profile
+(the Contractors tab) and, optionally, a login linked to it. Creating a user with the Contractor role in the Users tab
+also creates the contractor profile, and an existing contractor can be given a login later ("Give login access"), so the
+two tabs always agree. Company is optional, for an organization's own in-house crew. When the Super Admin creates an
+organization they record its industry, headquarters city, country and address, and whether it starts Active or
+Suspended (set up now, open later).
+
+The Super Admin is the platform operator and deliberately belongs to no organization, so tenant boundaries have no
+exceptions: the platform account never inherits access to any organization's projects, people or money. A one-person
+company simply uses its Organization Admin account, which can create projects and tasks, assign work to itself and
+complete it.
 
 ## Where to find things
 
@@ -67,8 +80,11 @@ backend/src
   modules/<feature>/                schema, repository, mapper, service, controller, routes (one folder per feature)
 backend/test                        integration tests against a real MongoDB (supertest)
 frontend/src
-  app/ components/ lib/             shell and routing, design system, API client and helpers
-  features/<feature>/               one folder per screen group (pages, hooks, components, tests)
+  app/                              shell, providers and routes (one lazy-loaded route per feature)
+  components/ui/, components/forms/ design system (Alert, SearchInput, SortHeader, Table, Modal…) and form fields
+  lib/                              API client, query keys, URL list state, error and form helpers, shared lookups
+  features/<feature>/               one folder per screen group; other features may only use its index.ts
+  test/                             test setup, fake socket and shared fixtures
 shared/src                          zod schemas, enums, DTO types and the permission matrix used by BOTH sides
 docs/ARCHITECTURE.md                the longer technical write-up
 ```
@@ -100,6 +116,28 @@ Browser ── REST ──▶ Express ─▶ controller ─▶ service ─▶ re
 - **Concurrency:** stock changes, approvals decisions, status transitions and invoice totals are single guarded
   database updates, never read-then-write (details below).
 
+### Work on a task: time, materials and invoices
+
+- **Giving a task to a contractor.** A task has an assignee (a staff member) and, separately, a contractor. The
+  Contractor field in New task and in the task drawer lists only contractors with an active assignment on that
+  project; the card then shows "Name (Company)", and the task appears on that contractor's board.
+- **Clock-in / clock-out.** Whoever works on a task clocks in and out from the task drawer; each session records who,
+  from when to when and a note, and the task shows its total time. A person can be clocked in on only one task at a
+  time (a database rule, so a double tap cannot open two sessions). The first clock-in starts a To do task, the board
+  shows "On site" on cards someone is working on, the Tasks page reminds you while you are on the clock, and a manager
+  can clock out someone who forgot.
+- **Material for a task.** A material request can be made from a task (and shows in its drawer). Engineers request as
+  before; a contractor can request for their own tasks only, picking from names and available stock without seeing
+  costs or the inventory module. Approval, reservation and issue work exactly as for any other request. If a material is
+  not in the catalog, the contractor comments on the task: a contractor's comment notifies the project's managers
+  (as well as the assignee), and only managers can add materials.
+- **Invoices and tasks.** An invoice belongs to a contractor's assignment (scope and agreed cost) and can name the task
+  it bills for, limited to that contractor's own tasks in that project. The task drawer lists its invoices.
+- **Who submits and who is told.** Only the contractor who owns an invoice submits it (or withdraws it). Submitting
+  notifies whoever can decide the first approval stage: the Project Managers on that project's team and the Org
+  Admins. Invoices above 50,000 then need an Org Admin sign-off, and the admins are told again when it reaches them.
+  The contractor is told when it is approved, rejected (with the reason) or paid.
+
 ### The headline scenario: two engineers, one limited stock
 
 Two engineers ask for the same material at the same moment while only part of it is available. Reserving stock is one
@@ -122,19 +160,46 @@ This is demonstrated at service level and over HTTP in `backend/test/inventory-c
 - _Data-driven roles._ Permissions are stored per organization, so custom roles need no code change.
 - _Guarded atomic updates instead of transactions._ Single-document updates with a condition are enough for every
   invariant here and work on a standalone MongoDB (no replica set needed to run the project).
+- _Search reuses the list endpoints._ Every list searches by part of a word, case-insensitive ("der" finds Hyderabad). The
+  top-bar search opens `/search`, which asks the projects, tasks, contractors and materials lists for their first five
+  matches, so the same permissions apply and no separate search index has to be kept in sync.
 - _Shared package for contracts._ The same zod schemas validate API input and web forms, so the two cannot drift.
 - _Short-lived access tokens (15 minutes) and rotating refresh tokens_ with reuse detection.
+- _Bonus items where they were cheap and useful:_ custom roles, configurable approval workflows, a read-only Gantt
+  timeline of phases and milestones in the Plan tab, version-based conflict handling with "load their version", and CI
+  (GitHub Actions: lint, typecheck, tests against a MongoDB service, build).
 
 **Skipped on purpose (with the trade-off)**
 
 - _Redis or a job queue._ Events run in process. A multi-server deployment would swap `InMemoryEventBus` for a broker and
-  Socket.IO's Redis adapter. The event bus is already an interface, so only the implementation changes.
+  Socket.IO's Redis adapter. The event bus is already an interface, so only the implementation changes. Dashboard and
+  budget totals are computed per request with aggregations; a Redis cache cleared by the same events is the next step.
 - _Cloud file storage._ Files go to local disk behind a `StoragePort`; an S3 adapter is the only change needed.
   Uploads are checked for size, extension and real content (magic bytes) but not virus-scanned.
+- _Suppliers are a name on each material._ The brief mentions suppliers only in its introduction; the must-haves cover
+  materials, stock and requests. The supplier name is shown, searchable and filterable. Supplier profiles, purchase
+  orders and receiving against an order would be the next inventory step.
 - _Material requests hold one material each._ Simpler stock and approval rules; a basket is a later extension.
+- _Budget changes through approval (planned, not built yet)._ Today a Project Manager edits a project's budget directly.
+  The planned flow: a Project Manager changes the budget of a project they are on, always with a reason; an increase
+  goes to the Organization Admin for approval (a new `BUDGET_CHANGE` approval type, configurable under Approvals →
+  Workflows like the others); a decrease also needs approval when the project already has expenses or commitments
+  (approved but not yet issued material requests, the remaining agreed cost of active contractor assignments, approved
+  but unpaid invoices), otherwise it applies at once. Every change is kept as a budget revision (old and new amount,
+  reason, who asked, who decided, when), at most one change waits for approval per project, the budget field leaves the
+  normal project edit so the approval cannot be bypassed, and recorded expenses are never modified. Estimated at about
+  a day; open points are whether an admin's own changes skip approval (suggested: yes, still with a reason and
+  history) and whether a decrease below what is already spent is refused (suggested: yes).
+- _Next steps for task work (not built yet)._ Turning logged hours into labour cost needs a pay rate per person or
+  crew, which the brief does not cover; crew roles on a session (lead and helpers), the location at clock-in, an
+  automatic clock-out at the end of a shift, letting a contractor cancel their own pending request, and one invoice
+  covering several tasks are the natural follow-ups.
 - _Permission changes apply at the next token refresh_ (up to 15 minutes), and a deactivated user's current token stays
   valid until it expires. Refresh tokens are revoked immediately.
-- _Recurring task templates, email delivery, i18n._ Not needed for the brief.
+- _Email delivery._ Setup links are shown to the admin to share instead of being emailed; a mail adapter behind the same
+  service is the only change needed.
+- _Recurring task templates, offline sync, i18n._ Not needed for the brief; the socket client already
+  refetches everything after a reconnect, which covers short connection drops.
 
 ## API quick reference
 
@@ -143,7 +208,8 @@ Errors look like `{ "error": { "code": "VERSION_CONFLICT", "message": "…", "de
 Lists accept `page`, `limit` (max 100), `sort=field:asc|desc` and `q`, and return
 `{ data, page, limit, total, totalPages }`.
 
-`/auth` · `/organizations` · `/roles` · `/users` · `/projects` (+ `/phases`, `/milestones`, `/team`) · `/tasks`
+`/auth` (+ `/setup-password`) · `/tasks/:id` (+ `/clock-in`, `/clock-out`, `/work-log`, `/material-requests`) ·
+`/work-sessions` · `/organizations` · `/roles` · `/users` · `/projects` (+ `/phases`, `/milestones`, `/team`) · `/tasks`
 (+ `/move`, `/comments`, `/dependencies`) · `/materials` · `/material-requests` · `/approvals`
 · `/approval-workflows` · `/contractors` · `/assignments` · `/invoices` · `/budget` · `/expenses` · `/documents`
 · `/dashboard` · `/notifications` · `/audit-logs`
@@ -155,4 +221,12 @@ file) and cover permissions, organization isolation, task dependencies, inventor
 documents, dashboard numbers and pagination/indexes. Frontend tests cover the screens' main flows.
 Set `TEST_MONGO_URI` if your database is not on `127.0.0.1:27017`.
 
+To see realtime by hand, open a normal and a private window as two users on the same project (for example `pm@` and
+`engineer@`) and move a card or add a comment in one: the other updates without a refresh. The dot in the top bar shows
+the connection (green connected, red offline); browser DevTools → Network → WS shows the socket messages.
+
+While the API runs it prints one line per request (time, method, path, status, duration, user and request id), so you
+can follow what the web app calls; health checks and test runs are not logged.
+
 Other scripts: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format:check`.
+The same checks run in CI on every push (`.github/workflows/ci.yml`).

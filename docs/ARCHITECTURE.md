@@ -28,6 +28,8 @@ module's collection.
 - `ProjectAccess` answers "which projects may this caller see?" (organization admin: all; contractor: assigned projects;
   everyone else: projects whose team contains them). Tasks, documents, budgets, approvals, invoices and the dashboard all
   use it, so they cannot disagree. A failed check is a `404`.
+- The Super Admin belongs to no organization. Its only cross-organization read is `PlatformStatsRepository`, which
+  returns counts per organization for the platform overview, never records.
 - Roles live in a `roles` collection per organization with an access level (`NONE`, `VIEW`, `EDIT`, `FULL`) per module.
   The matrix of the five system roles is in `shared/src/rbac.ts`. The access token carries the resolved permissions;
   `requirePermission(module, level)` guards each route.
@@ -43,8 +45,9 @@ module's collection.
 `progresses`, `invoices`, `expenses`, `documents`, `notifications`, `auditlogs`, `counters`.
 
 Indexes are declared next to each schema. Every index starts with `organizationId`, followed by the filter fields and the
-default sort of the list it serves (for example tasks: `{organizationId, projectId, status, position}`), plus text indexes
-for search boxes. Unique indexes protect business keys (project code per organization, SKU, invoice number, one expense
+default sort of the list it serves (for example tasks: `{organizationId, projectId, status, position}`). Search boxes match
+each typed word anywhere in the listed fields, ignoring case (`containsFilter` in `common/search.ts`), so "der" finds
+"Hyderabad"; the query still starts with `organizationId`, so it stays an index scan inside one organization. Unique indexes protect business keys (project code per organization, SKU, invoice number, one expense
 per cause). `backend/test/pagination-indexes.test.ts` runs the real list endpoints with the MongoDB profiler on and fails
 on a collection scan.
 
@@ -80,3 +83,16 @@ queries, so nothing missed during a gap stays stale.
 React with TanStack Query for server state (query keys in `lib/query-keys.ts`), React Router with lazy routes per feature,
 a small design system in `components/ui`, URL query strings for list state (refresh and back keep filters), optimistic
 updates with rollback for board moves, and `can(module, level)` from the auth context to hide actions the role cannot use.
+
+Shared code has one home so features stay independent:
+
+| Where                               | What                                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| `lib/url-state.ts`                  | list filters, sort and page in the URL (or in component state for embedded lists)          |
+| `lib/api-errors.ts`, `lib/forms.ts` | API error → readable message, server field errors, form validation with the shared schemas |
+| `lib/project-lookups.ts`            | the one cached "projects I can see" list every picker and table uses                       |
+| `components/ui`                     | `Alert`, `SearchInput`, `SortHeader` and the rest of the design system                     |
+| `features/realtime/hooks.ts`        | multi-event subscribe, refetch on events, joining project rooms (reference-counted)        |
+
+A feature never imports another feature's internal files; when one feature reuses another's piece (task attachments use the
+documents upload dialog) it goes through that feature's `index.ts`.
