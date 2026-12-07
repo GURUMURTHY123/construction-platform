@@ -11,10 +11,10 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  SortHeader,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
-import { projectLabel, useProjectLookup } from '@/features/contractors/api';
-import { SortHeader } from '@/features/contractors/components/SortHeader';
+import { projectLabel, useProjectLookup } from '@/lib/project-lookups';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { InvoiceStatusBadge } from './InvoiceStatusBadge';
 import { PayInvoiceDialog } from './PayInvoiceDialog';
@@ -115,6 +115,14 @@ export function InvoiceTable({
                   >
                     {invoice.description}
                   </p>
+                  {invoice.taskTitle && (
+                    <p
+                      className="max-w-64 truncate text-xs text-ink-muted"
+                      title={invoice.taskTitle}
+                    >
+                      For task: {invoice.taskTitle}
+                    </p>
+                  )}
                   {invoice.status === 'REJECTED' && invoice.rejectionReason && (
                     <p
                       className="mt-0.5 max-w-64 truncate text-xs text-danger-ink"

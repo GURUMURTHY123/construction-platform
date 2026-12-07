@@ -14,7 +14,7 @@ import {
   objectId,
   pageOf,
   parse,
-} from './test-utils';
+} from '@/test/admin-fixtures';
 
 const ravi = makeUserDto();
 const meera = makeUserDto({
@@ -68,8 +68,10 @@ describe('New user', () => {
   async function fillValid(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
     await user.type(within(dialog).getByLabelText(/^Full name/), 'Priya Nair');
     await user.type(within(dialog).getByLabelText(/^Email/), 'Priya@Apex-Builders.test');
-    await user.type(within(dialog).getByLabelText(/^Password/), 'Strong123');
     await user.selectOptions(within(dialog).getByLabelText(/^Role/), 'Site Engineer');
+    // The default is a setup link; this test sets the password directly.
+    await user.click(within(dialog).getByLabelText(/Set a password now/));
+    await user.type(within(dialog).getByLabelText(/^New password/), 'Strong123');
   }
 
   it('posts the cleaned-up values, confirms with a toast, closes and reloads the list', async () => {
@@ -115,7 +117,7 @@ describe('Edit user', () => {
     );
     renderUsers();
     const { user, dialog } = await openEdit('Ravi Kumar');
-    await user.selectOptions(within(dialog).getByLabelText(/^Role/), 'Contractor');
+    await user.selectOptions(within(dialog).getByLabelText(/^Role/), 'Project Manager');
 
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(

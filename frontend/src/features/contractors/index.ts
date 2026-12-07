@@ -5,9 +5,5 @@ export {
   LoginBadge,
 } from './components/StatusBadges';
 export { InvoiceStatusBadge } from '../invoices';
-export {
-  useContractor,
-  useContractorList,
-  useContractorAssignments,
-  useProjectLookup,
-} from './api';
+export { useContractor, useContractorList, useContractorAssignments } from './api';
+export { useProjectLookup, projectLabel } from '@/lib/project-lookups';

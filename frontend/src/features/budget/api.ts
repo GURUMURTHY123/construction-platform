@@ -1,5 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateExpenseInput, ExpenseDto, Page, ProjectBudgetDto } from '@site/shared';
+import type {
+  BudgetSummaryDto,
+  CreateExpenseInput,
+  ExpenseDto,
+  Page,
+  ProjectBudgetDto,
+} from '@site/shared';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 
@@ -21,8 +27,10 @@ export function useBudgetOverview(params: { page: number; limit: number; overBud
 }
 
 /**
- * Every project's budget row, fetched page by page (the API caps a page at 100). The KPI cards and
- * the chart need totals across ALL projects, so they cannot use the paged table's data.
+ * Every project's budget row, fetched page by page (the API caps a page at 100). The spend chart ranks
+ * ALL projects and the detail drawer opens any of them, so they cannot use the paged table's data.
+ * The KPI cards use the much smaller `/budget/summary` instead. An organization has tens of projects,
+ * so this stays cheap; with thousands, the chart would get its own "top N by spend" endpoint.
  */
 export function useAllProjectBudgets() {
   return useQuery({
@@ -69,5 +77,12 @@ export function useCreateExpense() {
     mutationFn: (input: CreateExpenseInput) => api.post<ExpenseDto>('/expenses', input),
     // A new expense changes the project's totals, the table, the KPIs and the expense list.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.budgets.all }),
+  });
+}
+
+export function useBudgetSummary() {
+  return useQuery({
+    queryKey: [...qk.budgets.all, 'summary'] as const,
+    queryFn: ({ signal }) => api.get<BudgetSummaryDto>('/budget/summary', { signal }),
   });
 }

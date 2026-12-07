@@ -8,6 +8,7 @@ import { mergeTask, removeTask } from './board-logic';
  * under ['tasks', 'list', filters]. The filters object tells us what kind of list it is:
  *   { projectId, q }   a project's tasks (q = server-side search, '' for the full board)
  *   { scope: 'mine' }  the "My tasks" page
+ *   { scope: 'all-projects', q }  the Tasks page board across every project the user can see
  */
 export interface TaskListFilters {
   projectId?: string;
@@ -16,6 +17,9 @@ export interface TaskListFilters {
 }
 
 const LIST_PREFIX = [...qk.tasks.all, 'list'] as const;
+
+/** The filters key of the Tasks page board that spans every visible project. */
+export const ALL_PROJECTS_SCOPE = 'all-projects';
 
 export function filtersOf(key: QueryKey): TaskListFilters {
   const filters = key[2];
@@ -69,9 +73,11 @@ export function updateProjectLists(
  */
 export function mergeServerTask(queryClient: QueryClient, task: TaskDto): void {
   eachList(queryClient, (key, tasks, filters) => {
-    const isFullProjectBoard =
-      filters.projectId === task.projectId && !filters.q && filters.scope === undefined;
-    const next = mergeTask(tasks, task, { insert: isFullProjectBoard });
+    // Unfiltered boards also receive new tasks; filtered lists only update tasks they already show.
+    const isFullBoard =
+      (filters.projectId === task.projectId && !filters.q && filters.scope === undefined) ||
+      (filters.scope === ALL_PROJECTS_SCOPE && !filters.q);
+    const next = mergeTask(tasks, task, { insert: isFullBoard });
     if (next !== tasks) queryClient.setQueryData(key, next);
   });
 

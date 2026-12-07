@@ -1,23 +1,18 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createMaterialRequestSchema, type MaterialRequestDto } from '@site/shared';
-import { Button, Field, Input, Modal, Select, Textarea, useToast } from '@/components/ui';
+import { Alert, Button, Field, Input, Modal, Select, Textarea, useToast } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { qk } from '@/lib/query-keys';
-import {
-  describeError,
-  detailsOf,
-  issuesToErrors,
-  newIdempotencyKey,
-  numberFrom,
-  useFocusFirstInvalid,
-  type FieldErrors,
-} from '../form-utils';
+import { newIdempotencyKey } from '@/lib/idempotency';
+import { issuesToErrors } from '../form-utils';
 import { UNIT_LABELS } from '../labels';
-import { useMaterialOptions, useProjectOptions } from '../queries';
-import { FormBanner } from './FormBanner';
+import { useProjectLookup } from '@/lib/project-lookups';
+import { useMaterialOptions } from '../queries';
+import { apiErrorMessage, detailsOf, type FieldErrors } from '@/lib/api-errors';
+import { numberOrUndefined, useFocusFirstInvalid } from '@/lib/forms';
 
 const FALLBACKS: Record<string, string> = {
   projectId: 'Choose the project this material is for',
@@ -37,7 +32,7 @@ export function RequestMaterialModal({ onClose, fixedProjectId }: RequestMateria
   const formRef = useRef<HTMLFormElement>(null);
   const toast = useToast();
   const queryClient = useQueryClient();
-  const projectsQuery = useProjectOptions();
+  const projectsQuery = useProjectLookup();
   const materialsQuery = useMaterialOptions();
 
   const [projectId, setProjectId] = useState(fixedProjectId ?? '');
@@ -73,7 +68,7 @@ export function RequestMaterialModal({ onClose, fixedProjectId }: RequestMateria
     : allMaterials;
   const selected = allMaterials.find((material) => material.id === materialId);
 
-  const requested = numberFrom(quantity);
+  const requested = numberOrUndefined(quantity);
   const exceeds =
     selected !== undefined &&
     requested !== undefined &&
@@ -96,7 +91,7 @@ export function RequestMaterialModal({ onClose, fixedProjectId }: RequestMateria
     },
     onError: (error) => {
       if (!(error instanceof ApiError)) {
-        setFormError(describeError(error));
+        setFormError(apiErrorMessage(error));
         return;
       }
       switch (error.code) {
@@ -132,7 +127,7 @@ export function RequestMaterialModal({ onClose, fixedProjectId }: RequestMateria
             );
           } else {
             setFormError(
-              describeError(error, 'The request could not be submitted. Please try again.'),
+              apiErrorMessage(error, {}, 'The request could not be submitted. Please try again.'),
             );
           }
       }
@@ -183,7 +178,7 @@ export function RequestMaterialModal({ onClose, fixedProjectId }: RequestMateria
       }
     >
       <form id={formId} ref={formRef} onSubmit={submit} noValidate className="grid gap-4">
-        {formError && <FormBanner>{formError}</FormBanner>}
+        {formError && <Alert>{formError}</Alert>}
 
         {fixedProjectId ? (
           <Field label="Project">
@@ -316,10 +311,10 @@ export function RequestMaterialModal({ onClose, fixedProjectId }: RequestMateria
         </Field>
 
         {exceeds && selected && requested !== undefined && (
-          <FormBanner tone="warning">
+          <Alert tone="warning">
             You asked for {formatNumber(requested)} but only {formatNumber(selected.available)} are
             available right now. You can still submit; the server makes the final decision.
-          </FormBanner>
+          </Alert>
         )}
 
         <Field label="Note" error={errors.note} hint="Optional. Where it is needed or when.">

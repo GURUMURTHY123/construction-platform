@@ -3,11 +3,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import type { TaskDto, TaskStatus } from '@site/shared';
 import { Button, Input, useToast } from '@/components/ui';
-import { STATUS_LABELS } from './constants';
 import { mergeServerTask } from './task-cache';
 import { describeTaskError } from './task-errors';
 import { validateTitle } from './task-form';
 import { createTaskRequest, moveTaskRequest } from './tasks-api';
+import { TASK_STATUS_LABELS } from '@/lib/task-labels';
 
 interface QuickAddTaskProps {
   projectId: string;
@@ -31,7 +31,7 @@ export function QuickAddTask({ projectId, status }: QuickAddTaskProps) {
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const label = STATUS_LABELS[status];
+  const label = TASK_STATUS_LABELS[status];
 
   const create = useMutation<CreateResult, unknown, string>({
     mutationFn: async (value) => {

@@ -1,7 +1,7 @@
 import { EmptyState } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
 import { qk } from '@/lib/query-keys';
-import { useInvalidateOnEvents } from '@/features/contractors/lib/realtime';
+import { useInvalidateOnEvents } from '@/features/realtime/hooks';
 import { ProjectBudgetDetail } from './components/ProjectBudgetDetail';
 
 /**

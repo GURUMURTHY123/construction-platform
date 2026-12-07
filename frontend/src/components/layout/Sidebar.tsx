@@ -16,8 +16,8 @@ interface SidebarProps {
 }
 
 export function Sidebar({ expanded = false, onClose, groups = NAVIGATION }: SidebarProps) {
-  const { can } = useAuth();
-  const visible = visibleNavigation(groups, can);
+  const { can, user } = useAuth();
+  const visible = visibleNavigation(groups, can, user?.organizationId === null);
   // On md the sidebar is an icon rail; from lg up it shows labels. In the drawer it always does.
   const labelClass = expanded ? '' : 'sr-only lg:not-sr-only';
 

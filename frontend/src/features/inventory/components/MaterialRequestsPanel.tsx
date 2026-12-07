@@ -31,12 +31,13 @@ import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatDate, formatNumber } from '@/lib/format';
 import { qk } from '@/lib/query-keys';
-import { describeError } from '../form-utils';
 import { REQUEST_STATUS_LABELS } from '../labels';
-import { pageFrom, type ListState } from '../list-state';
-import { useProjectOptions, useRequestsQuery } from '../queries';
-import { useJoinProjectRooms } from '../realtime';
+import { parsePage, type ListState } from '@/lib/url-state';
+import { useProjectLookup } from '@/lib/project-lookups';
+import { useRequestsQuery } from '../queries';
+import { useJoinProjectRooms } from '@/features/realtime/hooks';
 import { RequestMaterialModal } from './RequestMaterialModal';
+import { apiErrorMessage } from '@/lib/api-errors';
 
 export const REQUEST_FILTER_KEYS = ['status', 'projectId', 'mine', 'page'] as const;
 
@@ -83,7 +84,7 @@ export function MaterialRequestsPanel({
   const toast = useToast();
   const queryClient = useQueryClient();
   const { values, update } = state;
-  const projectsQuery = useProjectOptions();
+  const projectsQuery = useProjectLookup();
   const [requesting, setRequesting] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
@@ -92,7 +93,7 @@ export function MaterialRequestsPanel({
 
   const projectFilter = fixedProjectId ?? values.projectId ?? '';
   const requests = useRequestsQuery({
-    page: pageFrom(values.page),
+    page: parsePage(values.page),
     status: values.status ?? '',
     projectId: projectFilter,
     mine: values.mine === 'true',
@@ -132,7 +133,7 @@ export function MaterialRequestsPanel({
           'It was decided or changed by someone else. The list has been refreshed.',
         );
       } else {
-        toast.error('Could not cancel the request', describeError(error));
+        toast.error('Could not cancel the request', apiErrorMessage(error));
       }
       finish();
     },
@@ -156,7 +157,7 @@ export function MaterialRequestsPanel({
           'It may already have been issued or cancelled. The list has been refreshed.',
         );
       } else {
-        toast.error('Could not issue the stock', describeError(error));
+        toast.error('Could not issue the stock', apiErrorMessage(error));
       }
       finish();
     },

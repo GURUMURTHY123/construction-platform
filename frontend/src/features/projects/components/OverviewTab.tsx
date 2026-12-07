@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import type { ProjectDto } from '@site/shared';
 import { Card, CardBody, CardHeader, ProgressBar } from '@/components/ui';
+import { useAuth } from '@/features/auth/auth-context';
 import { formatCurrency, formatDate, plural } from '@/lib/format';
 import { daysBetween, formatDay } from '../dates';
 import { useMilestones } from '../queries';
 import { ProjectStatusBadge } from './StatusBadges';
+import { ProjectContractorsCard } from './ProjectContractorsCard';
 import { TeamCard } from './TeamCard';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -17,6 +19,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function OverviewTab({ project }: { project: ProjectDto }) {
+  const { can } = useAuth();
   const milestones = useMilestones(project.id);
   const done = milestones.data?.filter((m) => m.status === 'COMPLETED').length ?? 0;
   const total = milestones.data?.length ?? 0;
@@ -82,7 +85,10 @@ export function OverviewTab({ project }: { project: ProjectDto }) {
         </Card>
       </div>
 
-      <TeamCard project={project} />
+      <div className="flex flex-col gap-4">
+        <TeamCard project={project} />
+        {can('contractors', 'VIEW') && <ProjectContractorsCard projectId={project.id} />}
+      </div>
     </div>
   );
 }

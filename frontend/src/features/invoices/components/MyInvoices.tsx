@@ -13,10 +13,10 @@ import {
   Skeleton,
   useToast,
 } from '@/components/ui';
-import { projectLabel, useProjectLookup } from '@/features/contractors/api';
-import { apiErrorMessage } from '@/features/contractors/lib/errors';
-import { useInvalidateOnEvents } from '@/features/contractors/lib/realtime';
-import { readPage, useUrlState } from '@/features/contractors/lib/url-state';
+import { projectLabel, useProjectLookup } from '@/lib/project-lookups';
+import { apiErrorMessage } from '@/lib/api-errors';
+import { useInvalidateOnEvents } from '@/features/realtime/hooks';
+import { readPage, useUrlState } from '@/lib/url-state';
 import { qk } from '@/lib/query-keys';
 import { useDeleteInvoice, useInvoiceList, useSubmitInvoice, useWithdrawInvoice } from '../api';
 import { InvoiceCard } from './InvoiceCard';

@@ -1,7 +1,7 @@
 import type { InvoiceDto } from '@site/shared';
 import { ConfirmDialog, useToast } from '@/components/ui';
 import { formatCurrency } from '@/lib/format';
-import { apiErrorMessage } from '@/features/contractors/lib/errors';
+import { apiErrorMessage } from '@/lib/api-errors';
 import { usePayInvoice } from '../api';
 
 interface PayInvoiceDialogProps {

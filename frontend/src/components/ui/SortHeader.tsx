@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
-import { TableHeaderCell } from '@/components/ui';
+import { TableHeaderCell } from './Table';
 import { cn } from '@/lib/cn';
 
 interface SortHeaderProps {

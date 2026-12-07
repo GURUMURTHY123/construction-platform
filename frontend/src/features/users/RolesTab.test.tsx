@@ -11,7 +11,7 @@ import {
   notFoundResponse,
   pageOf,
   parse,
-} from './test-utils';
+} from '@/test/admin-fixtures';
 
 type Extra = (request: ReturnType<typeof parse>) => Response | undefined;
 

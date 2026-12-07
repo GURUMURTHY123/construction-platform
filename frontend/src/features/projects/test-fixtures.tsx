@@ -93,6 +93,7 @@ export function makeUserDto(overrides: Partial<UserDto> = {}): UserDto {
     roleId: null,
     roleKey: 'PROJECT_MANAGER',
     isActive: true,
+    passwordSet: true,
     contractorId: null,
     createdAt: '2025-01-01T00:00:00.000Z',
     ...overrides,

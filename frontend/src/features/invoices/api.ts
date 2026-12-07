@@ -5,6 +5,7 @@ import type {
   CreateInvoiceInput,
   InvoiceDto,
   InvoiceStatus,
+  InvoiceSummaryDto,
   Page,
   UpdateInvoiceInput,
 } from '@site/shared';
@@ -20,11 +21,22 @@ export interface InvoiceFilters {
   limit: number;
 }
 
-export function useInvoiceList(filters: InvoiceFilters) {
+export function useInvoiceList(filters: InvoiceFilters, enabled = true) {
   return useQuery({
     queryKey: qk.invoices.list({ ...filters }),
     queryFn: ({ signal }) =>
       api.get<Page<InvoiceDto>>('/invoices', { query: { ...filters }, signal }),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+/** Count and total per status (the board's column headers), with the same filters as the list. */
+export function useInvoiceSummary(filters: { projectId?: string; contractorId?: string }) {
+  return useQuery({
+    queryKey: [...qk.invoices.all, 'summary', filters] as const,
+    queryFn: ({ signal }) =>
+      api.get<InvoiceSummaryDto>('/invoices/summary', { query: { ...filters }, signal }),
     placeholderData: keepPreviousData,
   });
 }

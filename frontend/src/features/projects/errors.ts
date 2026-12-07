@@ -1,5 +1,6 @@
 import type { ProjectDto } from '@site/shared';
 import { ApiError } from '@/lib/api';
+import { apiErrorMessage, detailsOf, type ErrorMessages } from '@/lib/api-errors';
 import { formatDay } from './dates';
 
 /** Plain-language text for every error code this feature can hit. The server codes are the contract. */
@@ -37,56 +38,28 @@ function projectRangeSuffix(details: unknown): string {
   return ` (${formatDay(projectStart)} – ${formatDay(projectEnd)})`;
 }
 
+const PROJECT_MESSAGES: ErrorMessages = {
+  ...MESSAGES,
+  MILESTONES_INCOMPLETE: (error) => {
+    const open = detailsOf(error).openMilestones;
+    const count =
+      typeof open === 'number' ? ` ${open} ${open === 1 ? 'is' : 'are'} still open.` : '';
+    return `Finish every milestone before completing this project.${count}`;
+  },
+  OUTSIDE_PROJECT_DATES: (error) =>
+    `Phase dates must fall within the project dates${projectRangeSuffix(error.details)}.`,
+  MILESTONE_OUTSIDE_PROJECT: (error) =>
+    `The due date must fall within the project dates${projectRangeSuffix(error.details)}.`,
+  VALIDATION_ERROR: 'Some fields are not valid. Check the form and try again.',
+};
+
 /**
- * Turns anything thrown by the API client into a sentence a person can act on. `overrides` lets a
- * screen word a shared code for its own context (for example MILESTONE_LOCKED on a delete).
+ * Turns anything thrown by the API client into a sentence a person can act on, using this feature's
+ * wording for project codes. `overrides` lets a screen word a shared code for its own context (for
+ * example MILESTONE_LOCKED on a delete).
  */
 export function describeError(error: unknown, overrides: Record<string, string> = {}): string {
-  if (!(error instanceof ApiError)) return 'Something went wrong. Please try again.';
-  const override = overrides[error.code];
-  if (override) return override;
-
-  switch (error.code) {
-    case 'MILESTONES_INCOMPLETE': {
-      const open = isRecord(error.details) ? error.details.openMilestones : undefined;
-      const count =
-        typeof open === 'number' ? ` ${open} ${open === 1 ? 'is' : 'are'} still open.` : '';
-      return `Finish every milestone before completing this project.${count}`;
-    }
-    case 'OUTSIDE_PROJECT_DATES':
-      return `Phase dates must fall within the project dates${projectRangeSuffix(error.details)}.`;
-    case 'MILESTONE_OUTSIDE_PROJECT':
-      return `The due date must fall within the project dates${projectRangeSuffix(error.details)}.`;
-    case 'VALIDATION_ERROR':
-      return 'Some fields are not valid. Check the form and try again.';
-    default:
-      break;
-  }
-
-  const known = MESSAGES[error.code];
-  if (known) return known;
-  if (error.status === 0) return error.message;
-  if (error.status === 403) return MESSAGES.FORBIDDEN!;
-  if (error.status === 404) return MESSAGES.NOT_FOUND!;
-  // 4xx messages come from our own API and are written for people; 5xx may carry internals.
-  return error.status >= 400 && error.status < 500
-    ? error.message
-    : 'Something went wrong on our side. Please try again.';
-}
-
-/** Per-field messages from a 400 VALIDATION_ERROR (`details` is `[{ path, message }]`). */
-export function fieldErrorsFromApi(error: unknown): Record<string, string> {
-  if (!(error instanceof ApiError) || error.code !== 'VALIDATION_ERROR') return {};
-  if (!Array.isArray(error.details)) return {};
-  const result: Record<string, string> = {};
-  for (const item of error.details as unknown[]) {
-    if (!isRecord(item)) continue;
-    const { path, message } = item;
-    if (typeof path === 'string' && typeof message === 'string' && !(path in result)) {
-      result[path] = message;
-    }
-  }
-  return result;
+  return apiErrorMessage(error, { ...PROJECT_MESSAGES, ...overrides });
 }
 
 /** The server's copy of the project sent with a 409, or null when it is missing or malformed. */

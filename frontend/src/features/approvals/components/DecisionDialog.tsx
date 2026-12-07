@@ -1,7 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { decisionSchema } from '@site/shared';
-import { Button, Field, Modal, Textarea } from '@/components/ui';
-import { FormBanner } from '@/features/inventory/components/FormBanner';
+import { Alert, Button, Field, Modal, Textarea } from '@/components/ui';
 
 interface DecisionDialogProps {
   decision: 'APPROVE' | 'REJECT';
@@ -67,7 +66,7 @@ export function DecisionDialog({
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="grid gap-4">
-        {serverError && <FormBanner>{serverError}</FormBanner>}
+        {serverError && <Alert>{serverError}</Alert>}
         <Field
           label={rejecting ? 'Reason for rejecting' : 'Comment'}
           required={rejecting}

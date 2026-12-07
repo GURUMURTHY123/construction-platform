@@ -28,7 +28,7 @@ describe('Sidebar navigation', () => {
     expect(linkNames()).toEqual([
       'Dashboard',
       'Projects',
-      'My tasks',
+      'Tasks',
       'Inventory',
       'Approvals',
       'Documents',
@@ -43,14 +43,7 @@ describe('Sidebar navigation', () => {
   it('hides everything a contractor cannot access', () => {
     renderSidebar('CONTRACTOR'); // projects, tasks, their contractor profile, invoices, documents
 
-    expect(linkNames()).toEqual([
-      'Dashboard',
-      'Projects',
-      'My tasks',
-      'Documents',
-      'Contractors',
-      'Invoices',
-    ]);
+    expect(linkNames()).toEqual(['Projects', 'Tasks', 'Documents', 'Contractors', 'Invoices']);
     expect(screen.queryByRole('link', { name: 'Budget' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Audit log' })).not.toBeInTheDocument();
   });
@@ -58,7 +51,7 @@ describe('Sidebar navigation', () => {
   it('shows Organizations only to the super admin', () => {
     renderSidebar('SUPER_ADMIN');
 
-    expect(linkNames()).toEqual(['Dashboard', 'Organizations']);
+    expect(linkNames()).toEqual(['Platform overview', 'Organizations']);
   });
 
   it('drops group headings that end up empty', () => {
@@ -104,10 +97,7 @@ describe('Sidebar navigation', () => {
 describe('visibleNavigation', () => {
   it('defaults the required level to VIEW and keeps items without a module', () => {
     const groups = visibleNavigation(NAVIGATION, (module) => module === 'projects');
-    expect(groups.flatMap((group) => group.items.map((item) => item.label))).toEqual([
-      'Dashboard',
-      'Projects',
-    ]);
+    expect(groups.flatMap((group) => group.items.map((item) => item.label))).toEqual(['Projects']);
   });
 });
 

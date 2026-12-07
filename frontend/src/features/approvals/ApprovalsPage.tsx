@@ -3,9 +3,9 @@ import { Link2Off, X } from 'lucide-react';
 import { Badge, Button, PageHeader, Skeleton, Tabs, type TabItem } from '@/components/ui';
 import { usePageTitle } from '@/components/layout/page-title';
 import { useAuth } from '@/features/auth/auth-context';
-import { useUrlListState } from '@/features/inventory/list-state';
-import { useProjectOptions } from '@/features/inventory/queries';
-import { useJoinProjectRooms } from '@/features/inventory/realtime';
+import { useUrlListState } from '@/lib/url-state';
+import { useProjectLookup } from '@/lib/project-lookups';
+import { useJoinProjectRooms } from '@/features/realtime/hooks';
 import { useSocketEvent } from '@/features/realtime/SocketProvider';
 import { qk } from '@/lib/query-keys';
 import { ApprovalCard } from './components/ApprovalCard';
@@ -64,7 +64,7 @@ export default function ApprovalsPage() {
   const { can } = useAuth();
   const queryClient = useQueryClient();
   const { values, update } = useUrlListState(URL_KEYS);
-  const projects = useProjectOptions();
+  const projects = useProjectLookup();
 
   const canDecide = can('approvals', 'EDIT');
   const canConfigure = can('approvals', 'FULL');

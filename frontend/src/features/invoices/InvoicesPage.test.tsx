@@ -12,7 +12,7 @@ import {
   oid,
   ok,
   page,
-} from '@/features/contractors/test-helpers';
+} from '@/test/contractor-fixtures';
 import InvoicesPage from './InvoicesPage';
 
 const invoiceUrl = (id: string) => `/api/v1/invoices/${id}`;

@@ -1,3 +1,4 @@
+export { Alert, type AlertProps } from './Alert';
 export { Avatar } from './Avatar';
 export { Badge, type Tone } from './Badge';
 export { Breadcrumbs, type Crumb } from './Breadcrumbs';
@@ -17,7 +18,9 @@ export { PageHeader } from './PageHeader';
 export { Pagination } from './Pagination';
 export { ProgressBar } from './ProgressBar';
 export { Select } from './Select';
+export { SearchInput, type SearchInputProps } from './SearchInput';
 export { Skeleton } from './Skeleton';
+export { SortHeader } from './SortHeader';
 export { Spinner } from './Spinner';
 export {
   Table,

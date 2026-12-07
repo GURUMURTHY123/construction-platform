@@ -7,6 +7,7 @@ import {
   type DocumentVisibility,
 } from '@site/shared';
 import { SORT_FIELDS } from './labels';
+import { readPage } from '@/lib/url-state';
 
 export const PAGE_SIZE = 10;
 
@@ -29,12 +30,11 @@ export interface DocumentListParams {
 }
 
 function parse(searchParams: URLSearchParams): DocumentListParams {
-  const page = Number.parseInt(searchParams.get('page') ?? '', 10);
   const category = searchParams.get('category') ?? '';
   const visibility = searchParams.get('visibility') ?? '';
   const [field, direction] = (searchParams.get('sort') ?? '').split(':');
   return {
-    page: Number.isInteger(page) && page > 0 ? page : 1,
+    page: readPage(searchParams),
     q: searchParams.get('q') ?? '',
     projectId: searchParams.get('projectId') ?? '',
     category: DOCUMENT_CATEGORIES.find((item) => item === category) ?? '',

@@ -1,14 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { createExpenseSchema } from '@site/shared';
-import { Button, Field, Input, Select, Textarea, useToast } from '@/components/ui';
-import { InlineAlert } from '@/features/contractors/components/InlineAlert';
-import { apiErrorMessage } from '@/features/contractors/lib/errors';
-import {
-  numberOrUndefined,
-  textOrUndefined,
-  validateInput,
-  type FieldErrors,
-} from '@/features/contractors/lib/validation';
+import { Alert, Button, Field, Input, Select, Textarea, useToast } from '@/components/ui';
+import { apiErrorMessage } from '@/lib/api-errors';
+import { numberOrUndefined, textOrUndefined, validateInput, type FieldErrors } from '@/lib/forms';
 import { formatCurrency } from '@/lib/format';
 import { useCreateExpense } from '../api';
 import { CATEGORY_LABEL } from '../budget-data';
@@ -87,7 +81,7 @@ export function ExpenseForm({ projectId, onDone }: ExpenseFormProps) {
       aria-label="Add expense"
       className="space-y-4 rounded-control border bg-surface-sunken p-4"
     >
-      {serverError && <InlineAlert>{serverError}</InlineAlert>}
+      {serverError && <Alert>{serverError}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Category" required error={errors.category}>
           <Select

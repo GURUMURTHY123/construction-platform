@@ -2,7 +2,7 @@ import { useId, useRef, useState, type DragEvent } from 'react';
 import { FileText, UploadCloud, X } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { formatBytes } from '../file-utils';
+import { formatBytes } from '@/lib/format';
 
 interface FileDropZoneProps {
   file: File | null;

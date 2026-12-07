@@ -1,19 +1,12 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateMaterialSchema, type MaterialDto } from '@site/shared';
-import { Button, Field, Input, Modal, useToast } from '@/components/ui';
+import { Alert, Button, Field, Input, Modal, useToast } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
-import {
-  describeError,
-  detailsOf,
-  issuesToErrors,
-  numberFrom,
-  serverFieldErrors,
-  useFocusFirstInvalid,
-  type FieldErrors,
-} from '../form-utils';
-import { FormBanner } from './FormBanner';
+import { issuesToErrors } from '../form-utils';
+import { apiErrorMessage, apiFieldErrors, detailsOf, type FieldErrors } from '@/lib/api-errors';
+import { numberOrUndefined, useFocusFirstInvalid } from '@/lib/forms';
 
 const FALLBACKS: Record<string, string> = {
   name: 'Enter a name of 2 to 120 characters',
@@ -77,9 +70,12 @@ export function EditMaterialModal({ material, onClose }: EditMaterialModalProps)
           return;
         }
       }
-      const fields = error instanceof ApiError ? serverFieldErrors(error) : {};
+      const fields = error instanceof ApiError ? apiFieldErrors(error) : {};
       if (Object.keys(fields).length > 0) setErrors(fields);
-      else setFormError(describeError(error, 'The material could not be saved. Please try again.'));
+      else
+        setFormError(
+          apiErrorMessage(error, {}, 'The material could not be saved. Please try again.'),
+        );
     },
   });
 
@@ -91,9 +87,10 @@ export function EditMaterialModal({ material, onClose }: EditMaterialModalProps)
     // Only send what changed: a partial update cannot overwrite someone else's edit to another field.
     const changes: Record<string, unknown> = {};
     if (name.trim() !== base.name) changes.name = name;
-    if (numberFrom(unitCost) !== base.unitCost) changes.unitCost = numberFrom(unitCost);
-    if (numberFrom(reorderLevel) !== base.reorderLevel)
-      changes.reorderLevel = numberFrom(reorderLevel);
+    if (numberOrUndefined(unitCost) !== base.unitCost)
+      changes.unitCost = numberOrUndefined(unitCost);
+    if (numberOrUndefined(reorderLevel) !== base.reorderLevel)
+      changes.reorderLevel = numberOrUndefined(reorderLevel);
     if (supplier.trim() !== base.supplier) changes.supplier = supplier;
 
     if (Object.keys(changes).length === 0) {
@@ -136,9 +133,9 @@ export function EditMaterialModal({ material, onClose }: EditMaterialModalProps)
         className="grid gap-4 sm:grid-cols-2"
       >
         {conflict && (
-          <FormBanner
+          <Alert
             className="sm:col-span-2"
-            actions={
+            action={
               <>
                 <Button
                   size="sm"
@@ -166,9 +163,9 @@ export function EditMaterialModal({ material, onClose }: EditMaterialModalProps)
             }
           >
             Someone else changed this material while you were editing. Choose whose values to keep.
-          </FormBanner>
+          </Alert>
         )}
-        {formError && <FormBanner className="sm:col-span-2">{formError}</FormBanner>}
+        {formError && <Alert className="sm:col-span-2">{formError}</Alert>}
 
         <Field label="Name" required error={errors.name} className="sm:col-span-2">
           <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} />

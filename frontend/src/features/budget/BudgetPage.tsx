@@ -22,18 +22,13 @@ import {
   TableRow,
 } from '@/components/ui';
 import { usePageTitle } from '@/components/layout/page-title';
-import { useInvalidateOnEvents } from '@/features/contractors/lib/realtime';
-import { readPage, useUrlState } from '@/features/contractors/lib/url-state';
+import { useInvalidateOnEvents } from '@/features/realtime/hooks';
+import { readPage, useUrlState } from '@/lib/url-state';
 import { cn } from '@/lib/cn';
 import { formatCurrency } from '@/lib/format';
 import { qk } from '@/lib/query-keys';
-import { useAllProjectBudgets, useBudgetOverview } from './api';
-import {
-  summarizeBudgets,
-  topProjectsBySpend,
-  utilizationPercent,
-  utilizationTone,
-} from './budget-data';
+import { useAllProjectBudgets, useBudgetOverview, useBudgetSummary } from './api';
+import { topProjectsBySpend, utilizationPercent, utilizationTone } from './budget-data';
 import { ProjectBudgetDetail } from './components/ProjectBudgetDetail';
 import { SpendByCategoryChart } from './components/SpendByCategoryChart';
 
@@ -50,12 +45,13 @@ export default function BudgetPage() {
 
   const all = useAllProjectBudgets();
   const table = useBudgetOverview({ page, limit: PAGE_SIZE, overBudget: overBudgetOnly });
+  const summaryQuery = useBudgetSummary();
+  const summary = summaryQuery.data;
   useInvalidateOnEvents(
     ['invoice.updated', 'project.updated', 'materialRequest.updated'],
     [qk.budgets.all],
   );
 
-  const summary = all.data ? summarizeBudgets(all.data) : null;
   const chartRows = all.data ? topProjectsBySpend(all.data, 8) : [];
   const selected = all.data?.find((row) => row.projectId === selectedId);
   const openProject = (projectId: string) => update({ project: projectId }, { keepPage: true });

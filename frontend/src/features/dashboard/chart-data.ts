@@ -1,5 +1,5 @@
 import type { DashboardCharts, ExpenseCategory, TaskStatus } from '@site/shared';
-import { STATUS_LABELS } from '@/features/tasks/constants';
+import { TASK_STATUS_LABELS } from '@/lib/task-labels';
 
 // Plain functions with no React in them: they turn the API payload into the rows each chart draws,
 // so the numbers behind the screen are easy to test.
@@ -58,7 +58,7 @@ export function statusSlices(rows: DashboardCharts['tasksByStatus']): {
   const total = sum(rows.map((row) => row.count));
   const slices = rows.map((row) => ({
     status: row.status,
-    label: STATUS_LABELS[row.status],
+    label: TASK_STATUS_LABELS[row.status],
     count: row.count,
     percent: total === 0 ? 0 : Math.round((row.count / total) * 100),
     color: STATUS_COLOR[row.status],

@@ -12,7 +12,7 @@ import {
   renderWithRealtime,
   routeFetch,
   serverEvent,
-} from './test-fixtures';
+} from '@/test/inventory-fixtures';
 
 const admin = makeUser('ORG_ADMIN');
 const engineer = makeUser('SITE_ENGINEER');

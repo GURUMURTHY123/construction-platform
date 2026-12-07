@@ -2,7 +2,6 @@ import { act } from '@testing-library/react';
 import type {
   MaterialDto,
   MaterialRequestDto,
-  Page,
   ProjectDto,
   SessionUser,
   StockMovementDto,
@@ -10,10 +9,10 @@ import type {
 import { tokenStore } from '@/lib/api';
 import { SocketProvider } from '@/features/realtime/SocketProvider';
 import { createFakeSocketFactory } from '@/test/fake-socket';
-import { errorResponse, jsonResponse, mockFetch, renderWithProviders } from '@/test/utils';
+import { errorResponse, jsonResponse, mockFetch, pageOf, renderWithProviders } from '@/test/utils';
 import type { ReactElement } from 'react';
 
-// Shared fixtures and helpers for the inventory and approvals tests.
+// Fixtures and helpers for the inventory and approvals tests.
 
 export const IDS = {
   project: '64b0000000000000000000c1',
@@ -49,6 +48,7 @@ export function makeRequest(overrides: Partial<MaterialRequestDto> = {}): Materi
     id: IDS.request,
     projectId: IDS.project,
     materialId: IDS.cement,
+    taskId: null,
     materialName: 'Portland cement 50 kg',
     materialSku: 'CEM-OPC-50',
     quantity: 25,
@@ -98,9 +98,7 @@ export function makeMovement(overrides: Partial<StockMovementDto> = {}): StockMo
   };
 }
 
-export function pageOf<T>(data: T[], overrides: Partial<Page<T>> = {}): Page<T> {
-  return { data, page: 1, limit: 20, total: data.length, totalPages: 1, ...overrides };
-}
+export { pageOf };
 
 // ---- fetch routing
 

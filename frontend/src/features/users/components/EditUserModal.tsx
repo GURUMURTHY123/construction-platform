@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { updateUserSchema, type RoleDto, type UpdateUserInput, type UserDto } from '@site/shared';
 import { ApiError } from '@/lib/api';
-import { Button, Checkbox, Field, Input, Modal, Select, useToast } from '@/components/ui';
+import { Alert, Button, Checkbox, Field, Input, Modal, Select, useToast } from '@/components/ui';
 import { useUpdateUser } from '../api';
-import { apiFieldErrors, errorMessage, validateForm, type FieldErrors } from '../form-utils';
-import { FormError } from './FormError';
-import { PasswordField } from './PasswordField';
+import { PasswordField } from '@/components/forms/PasswordField';
 import { roleLabel } from './RoleBadge';
 import { Switch } from './Switch';
+import { apiErrorMessage, apiFieldErrors, type FieldErrors } from '@/lib/api-errors';
+import { validateInput } from '@/lib/forms';
+
+/** Words shown in validation messages for each field. */
+const FIELD_LABELS = { name: 'Name', password: 'Password', roleId: 'Role' };
 
 interface EditUserModalProps {
   /** The user being edited; null keeps the dialog closed. */
@@ -53,10 +56,10 @@ function EditUserDialog({
         : undefined;
   const statusLock = isSelf ? 'You cannot deactivate yourself.' : undefined;
 
-  const roleOptions: Array<{ id: string; name: string }> = (roles ?? []).map(({ id, name }) => ({
-    id,
-    name,
-  }));
+  // Staff cannot become a contractor here: a contractor login needs its contractor profile.
+  const roleOptions: Array<{ id: string; name: string }> = (roles ?? [])
+    .filter((role) => role.key !== 'CONTRACTOR' || isContractor)
+    .map(({ id, name }) => ({ id, name }));
   if (user.roleId && !roleOptions.some((role) => role.id === user.roleId)) {
     // Show the current role even when the list is unavailable, so the select is never blank.
     roleOptions.push({ id: user.roleId, name: roleLabel(user.roleKey, roles ?? undefined) });
@@ -73,8 +76,8 @@ function EditUserDialog({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setFormError('');
-    const result = validateForm(updateUserSchema, patch);
-    if (result.errors) {
+    const result = validateInput(updateUserSchema, patch, FIELD_LABELS);
+    if (!result.ok) {
       setErrors(result.errors);
       return;
     }
@@ -94,9 +97,11 @@ function EditUserDialog({
             setErrors({ roleId: 'That role is no longer available. Pick another one.' });
           } else {
             setFormError(
-              errorMessage(error, {
+              apiErrorMessage(error, {
                 CANNOT_MODIFY_SELF:
                   'You cannot change your own role or deactivate yourself. Ask another administrator to do it.',
+                CONTRACTOR_ROLE_FIXED:
+                  'Contractor logins are managed from the Contractors tab, so this role cannot change here.',
                 LAST_ADMIN:
                   'This is the last active administrator. Make another person an administrator first.',
               }),
@@ -125,7 +130,7 @@ function EditUserDialog({
       }
     >
       <form id={FORM_ID} onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {formError && <FormError message={formError} />}
+        {formError && <Alert>{formError}</Alert>}
         <Field label="Full name" error={errors.name} required>
           <Input
             value={name}

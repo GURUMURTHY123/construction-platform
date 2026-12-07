@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+  Activity,
   Boxes,
   Building2,
   CheckSquare,
@@ -24,6 +25,8 @@ export interface NavItem {
   level?: AccessLevel;
   /** Match the path exactly (used for the dashboard at "/"). */
   end?: boolean;
+  /** Shown only to platform users (the Super Admin), who belong to no organization. */
+  platformOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -38,13 +41,30 @@ export interface NavGroup {
 export const NAVIGATION: NavGroup[] = [
   {
     label: 'Overview',
-    items: [{ label: 'Dashboard', to: '/', icon: LayoutDashboard, end: true }],
+    items: [
+      {
+        label: 'Dashboard',
+        to: '/',
+        icon: LayoutDashboard,
+        end: true,
+        module: 'dashboard',
+        level: 'VIEW',
+      },
+      {
+        label: 'Platform overview',
+        to: '/platform',
+        icon: Activity,
+        platformOnly: true,
+        module: 'organizations',
+        level: 'VIEW',
+      },
+    ],
   },
   {
     label: 'Operations',
     items: [
       { label: 'Projects', to: '/projects', icon: FolderKanban, module: 'projects', level: 'VIEW' },
-      { label: 'My tasks', to: '/tasks', icon: CheckSquare, module: 'tasks', level: 'VIEW' },
+      { label: 'Tasks', to: '/tasks', icon: CheckSquare, module: 'tasks', level: 'VIEW' },
       { label: 'Inventory', to: '/inventory', icon: Boxes, module: 'inventory', level: 'VIEW' },
       {
         label: 'Approvals',
@@ -90,11 +110,15 @@ export const NAVIGATION: NavGroup[] = [
 export function visibleNavigation(
   groups: NavGroup[],
   can: (module: ModuleName, level: AccessLevel) => boolean,
+  platformUser = false,
 ): NavGroup[] {
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.module || can(item.module, item.level ?? 'VIEW')),
+      items: group.items.filter((item) => {
+        if (item.platformOnly) return platformUser;
+        return !item.module || can(item.module, item.level ?? 'VIEW');
+      }),
     }))
     .filter((group) => group.items.length > 0);
 }

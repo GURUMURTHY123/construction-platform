@@ -15,8 +15,8 @@ import {
   Select,
   Skeleton,
 } from '@/components/ui';
-import { pageFrom, type ListState } from '@/features/inventory/list-state';
-import { useProjectOptions } from '@/features/inventory/queries';
+import { parsePage, type ListState } from '@/lib/url-state';
+import { useProjectLookup } from '@/lib/project-lookups';
 import { cn } from '@/lib/cn';
 import { APPROVAL_STATUS_LABELS, APPROVAL_TYPE_LABELS } from '../labels';
 import { useApprovalsQuery } from '../queries';
@@ -70,14 +70,14 @@ function CardSkeleton() {
 /** One page of approvals for a view, with its filters. All state is in `state` (the URL). */
 export function ApprovalList({ view, state, excludeId }: ApprovalListProps) {
   const { values, update } = state;
-  const projects = useProjectOptions();
+  const projects = useProjectLookup();
   const approvals = useApprovalsQuery({
     view: view === 'all' ? undefined : view,
     // "To decide" is always pending, so a status filter would only confuse.
     status: view === 'toDecide' ? '' : (values.status ?? ''),
     type: values.type ?? '',
     projectId: values.projectId ?? '',
-    page: pageFrom(values.page),
+    page: parsePage(values.page),
   });
 
   const hasFilters = Boolean(values.status || values.type || values.projectId);

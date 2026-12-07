@@ -3,12 +3,12 @@ import { usePageTitle } from '@/components/layout/page-title';
 import { useAuth } from '@/features/auth/auth-context';
 import { RolesTab } from './components/RolesTab';
 import { UsersTab } from './components/UsersTab';
-import { useUrlParams } from './use-url-params';
+import { useUrlState } from '@/lib/url-state';
 
 export default function UsersPage() {
   usePageTitle('Users & Roles');
   const { can } = useAuth();
-  const url = useUrlParams();
+  const url = useUrlState();
   const canSeeRoles = can('roles', 'VIEW');
 
   const items = [

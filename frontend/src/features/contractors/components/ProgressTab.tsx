@@ -3,6 +3,7 @@ import { Activity, Send } from 'lucide-react';
 import { submitProgressSchema } from '@site/shared';
 import type { AssignmentDto } from '@site/shared';
 import {
+  Alert,
   Button,
   Card,
   CardBody,
@@ -19,15 +20,10 @@ import {
   useToast,
 } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
-import {
-  useAssignmentProgress,
-  useContractorAssignments,
-  useProjectLookup,
-  useSubmitProgress,
-} from '../api';
-import { apiErrorMessage, detailNumber } from '../lib/errors';
-import { numberOrUndefined, validateInput, type FieldErrors } from '../lib/validation';
-import { InlineAlert } from './InlineAlert';
+import { useAssignmentProgress, useContractorAssignments, useSubmitProgress } from '../api';
+import { apiErrorMessage, detailNumber } from '@/lib/api-errors';
+import { numberOrUndefined, validateInput, type FieldErrors } from '@/lib/forms';
+import { useProjectLookup } from '@/lib/project-lookups';
 
 interface ProgressTabProps {
   contractorId: string;
@@ -125,10 +121,10 @@ export function ProgressTab({ contractorId, canReport }: ProgressTabProps) {
         (selected.status === 'ACTIVE' ? (
           <ProgressForm key={selected.id} assignment={selected} onSubmitted={() => setPage(1)} />
         ) : (
-          <InlineAlert tone="info">
+          <Alert tone="info">
             This assignment is {selected.status.toLowerCase()}, so progress can no longer be
             reported on it.
-          </InlineAlert>
+          </Alert>
         ))}
 
       <Card>
@@ -260,7 +256,7 @@ function ProgressForm({ assignment, onSubmitted }: ProgressFormProps) {
       />
       <CardBody>
         <form id={formId} onSubmit={onSubmit} noValidate className="space-y-4">
-          {serverError && <InlineAlert>{serverError}</InlineAlert>}
+          {serverError && <Alert>{serverError}</Alert>}
           <Field label="Percent complete" required error={errors.percentComplete}>
             <div className="flex items-center gap-4">
               <input

@@ -70,7 +70,7 @@ export class RealtimeClient {
   private authRetried = false;
   private onReconnect: (() => void) | null = null;
 
-  private readonly rooms = new Set<string>();
+  private readonly rooms = new Map<string, number>();
   private readonly handlers = new Map<EventType, Set<EventHandler>>();
   private readonly stateListeners = new Set<() => void>();
 
@@ -170,7 +170,7 @@ export class RealtimeClient {
   private readonly handleConnect = (): void => {
     this.setState('connected');
     this.authRetried = false;
-    for (const projectId of this.rooms) void this.emitJoin(projectId);
+    for (const projectId of this.rooms.keys()) void this.emitJoin(projectId);
     // The first connect is not a "re"connect: there is nothing we could have missed yet.
     if (this.hasConnectedBefore) this.onReconnect?.();
     this.hasConnectedBefore = true;
@@ -209,7 +209,8 @@ export class RealtimeClient {
    * is not connected yet, resolves { ok: false, code: 'NOT_CONNECTED' } and joins once it is.
    */
   joinProject(projectId: string): Promise<JoinResult> {
-    this.rooms.add(projectId);
+    const current = this.rooms.get(projectId) ?? 0;
+    this.rooms.set(projectId, current + 1);
     if (!this.socket?.connected) {
       return Promise.resolve({ ok: false, code: 'NOT_CONNECTED' });
     }
@@ -217,8 +218,14 @@ export class RealtimeClient {
   }
 
   leaveProject(projectId: string): void {
-    this.rooms.delete(projectId);
-    if (this.socket?.connected) this.socket.emit('project.leave', { projectId });
+    const current = this.rooms.get(projectId);
+    if (!current) return;
+    if (current === 1) {
+      this.rooms.delete(projectId);
+      if (this.socket?.connected) this.socket.emit('project.leave', { projectId });
+    } else {
+      this.rooms.set(projectId, current - 1);
+    }
   }
 
   private emitJoin(projectId: string): Promise<JoinResult> {

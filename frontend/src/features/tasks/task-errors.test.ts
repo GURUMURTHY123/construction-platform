@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api';
 import { describeTaskError, readCurrentTask } from './task-errors';
+import { buildPatch, toDraft } from './task-form';
 import { makeTask } from './test-fixtures';
 
 describe('error messages', () => {
@@ -25,5 +26,24 @@ describe('error messages', () => {
     expect(readCurrentTask(error(409, 'VERSION_CONFLICT', 'x', { current }))?.version).toBe(7);
     expect(readCurrentTask(error(409, 'VERSION_CONFLICT', 'x', {}))).toBeNull();
     expect(readCurrentTask(error(422, 'OTHER', 'x', { current }))).toBeNull();
+  });
+});
+
+describe('giving a task to a contractor', () => {
+  it('sends only the contractor change, null to remove it, and explains a refusal', () => {
+    const task = makeTask({ contractorId: null });
+    const draft = { ...toDraft(task), contractorId: 'c0ffee00c0ffee00c0ffee00' };
+    expect(buildPatch(task, draft)).toEqual({ contractorId: 'c0ffee00c0ffee00c0ffee00' });
+
+    const assigned = makeTask({ contractorId: 'c0ffee00c0ffee00c0ffee00' });
+    expect(buildPatch(assigned, { ...toDraft(assigned), contractorId: '' })).toEqual({
+      contractorId: null,
+    });
+
+    const refused = describeTaskError(
+      new ApiError(422, 'CONTRACTOR_NOT_ASSIGNED', 'server text'),
+      'edit',
+    );
+    expect(refused.description).toContain('active assignment on this project');
   });
 });

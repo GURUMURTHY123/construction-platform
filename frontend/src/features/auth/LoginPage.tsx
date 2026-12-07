@@ -13,6 +13,29 @@ import { useAuth } from './auth-context';
 
 type FieldErrors = { email?: string; password?: string };
 
+interface RedirectSource {
+  pathname?: string;
+  search?: string;
+}
+
+export function postLoginRedirect(
+  user: import('@site/shared').SessionUser | null,
+  from: RedirectSource | undefined,
+): string {
+  if (!user) return '/';
+  const pathname = from?.pathname;
+
+  if (user.organizationId === null) {
+    if (pathname?.startsWith('/organizations') || pathname?.startsWith('/platform')) {
+      return `${pathname}${from?.search ?? ''}`;
+    }
+    return '/platform';
+  }
+
+  if (pathname?.startsWith('/organizations') || pathname?.startsWith('/platform')) return '/';
+  return pathname && pathname !== '/login' ? `${pathname}${from?.search ?? ''}` : '/';
+}
+
 const HIGHLIGHTS = [
   { icon: Boxes, text: 'Track materials, requests and approvals across every site' },
   { icon: Users, text: 'Give contractors and engineers exactly the access they need' },
@@ -29,10 +52,10 @@ function messageFor(error: unknown): string {
 
 export default function LoginPage() {
   usePageTitle('Sign in');
-  const { status, login } = useAuth();
+  const { status, login, user } = useAuth();
   const location = useLocation();
   const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
-  const redirectTo = from?.pathname ? `${from.pathname}${from.search ?? ''}` : '/';
+  const redirectTo = postLoginRedirect(user, from);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

@@ -1,17 +1,12 @@
 import { useId, useState, type FormEvent } from 'react';
 import { createAssignmentSchema } from '@site/shared';
 import type { ContractorDto } from '@site/shared';
-import { Button, Field, Input, Modal, Select, Textarea, useToast } from '@/components/ui';
+import { Alert, Button, Field, Input, Modal, Select, Textarea, useToast } from '@/components/ui';
 import { formatCurrency } from '@/lib/format';
-import { useCreateAssignment, useProjectLookup } from '../api';
-import { apiErrorMessage } from '../lib/errors';
-import {
-  numberOrUndefined,
-  textOrUndefined,
-  validateInput,
-  type FieldErrors,
-} from '../lib/validation';
-import { InlineAlert } from './InlineAlert';
+import { useCreateAssignment } from '../api';
+import { apiErrorMessage } from '@/lib/api-errors';
+import { numberOrUndefined, textOrUndefined, validateInput, type FieldErrors } from '@/lib/forms';
+import { useProjectLookup } from '@/lib/project-lookups';
 
 const LABELS = {
   projectId: 'Project',
@@ -112,7 +107,7 @@ export function AssignmentFormModal({ contractor, onClose }: AssignmentFormModal
       }
     >
       <form id={formId} onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-        {serverError && <InlineAlert className="sm:col-span-2">{serverError}</InlineAlert>}
+        {serverError && <Alert className="sm:col-span-2">{serverError}</Alert>}
         <Field label="Project" required error={errors.projectId} className="sm:col-span-2">
           <Select
             value={values.projectId}

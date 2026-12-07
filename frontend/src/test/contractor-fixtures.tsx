@@ -10,15 +10,23 @@ import type {
 } from '@site/shared';
 import { RealtimeClient, type DomainEvent } from '@/lib/socket';
 import { createFakeSocketFactory } from '@/test/fake-socket';
-import { errorResponse, jsonResponse, makeSocketValue, mockFetch } from '@/test/utils';
+import {
+  errorResponse,
+  jsonResponse,
+  makeSocketValue,
+  mockFetch,
+  objectId,
+  pageOf,
+} from '@/test/utils';
 
-// Shared test support for the contractors, invoices and budget screens.
+// Fixtures and helpers for the contractors, invoices and budget tests.
 
 /** A valid 24-character id from a small number, because the shared schemas require ObjectIds. */
-export const oid = (n: number): string => n.toString(16).padStart(24, '0');
+export const oid = objectId;
 
+/** A one-page list response; these screens show 10 rows per page. */
 export function page<T>(data: T[], overrides: Partial<Page<T>> = {}): Page<T> {
-  return { data, page: 1, limit: 10, total: data.length, totalPages: 1, ...overrides };
+  return pageOf(data, { limit: 10, ...overrides });
 }
 
 export function makeContractor(overrides: Partial<ContractorDto> = {}): ContractorDto {
@@ -94,6 +102,8 @@ export function makeInvoice(overrides: Partial<InvoiceDto> = {}): InvoiceDto {
     contractorId: oid(101),
     contractorName: 'Ravi Kumar',
     assignmentId: oid(301),
+    taskId: null,
+    taskTitle: null,
     amount: 25000,
     description: 'Stage 1 wiring',
     status: 'DRAFT',

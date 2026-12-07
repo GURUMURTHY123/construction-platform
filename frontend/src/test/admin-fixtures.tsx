@@ -2,22 +2,23 @@ import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import {
-  SYSTEM_ROLE_PERMISSIONS,
-  type Page,
-  type RoleDto,
-  type RoleKey,
-  type UserDto,
-} from '@site/shared';
+import { SYSTEM_ROLE_PERMISSIONS, type RoleDto, type RoleKey, type UserDto } from '@site/shared';
 import { ToastProvider } from '@/components/ui';
 import { AuthContext } from '@/features/auth/auth-context';
 import { SocketProvider } from '@/features/realtime/SocketProvider';
 import { tokenStore } from '@/lib/api';
 import { createFakeSocketFactory } from '@/test/fake-socket';
-import { createTestQueryClient, errorResponse, jsonResponse, makeAuthValue } from '@/test/utils';
+import {
+  createTestQueryClient,
+  errorResponse,
+  jsonResponse,
+  makeAuthValue,
+  objectId,
+  pageOf,
+} from '@/test/utils';
 import type { SessionUser } from '@site/shared';
 
-/** Test helpers shared by the users, organizations, audit and notifications tests. */
+/** Fixtures for the administration screens: users, roles, organizations, audit and notifications. */
 
 /** Renders the current URL so a test can assert what a page wrote to the query string. */
 export function LocationProbe() {
@@ -25,12 +26,8 @@ export function LocationProbe() {
   return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
 }
 
-export function pageOf<T>(data: T[], overrides: Partial<Page<T>> = {}): Page<T> {
-  return { data, page: 1, limit: 20, total: data.length, totalPages: 1, ...overrides };
-}
-
-const id = (n: number) => n.toString(16).padStart(24, '0');
-export const objectId = id;
+const id = objectId;
+export { objectId, pageOf };
 
 export function makeUserDto(overrides: Partial<UserDto> = {}): UserDto {
   return {
@@ -40,6 +37,7 @@ export function makeUserDto(overrides: Partial<UserDto> = {}): UserDto {
     roleId: id(201),
     roleKey: 'SITE_ENGINEER',
     isActive: true,
+    passwordSet: true,
     contractorId: null,
     createdAt: '2026-03-02T09:00:00.000Z',
     ...overrides,

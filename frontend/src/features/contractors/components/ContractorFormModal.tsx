@@ -1,13 +1,13 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
 import { createContractorSchema } from '@site/shared';
-import { Button, Checkbox, Field, IconButton, Input, Modal, useToast } from '@/components/ui';
+import { Alert, Button, Checkbox, Field, Input, Modal, useToast } from '@/components/ui';
 import { ApiError } from '@/lib/api';
-import { apiErrorMessage } from '../lib/errors';
-import { validateInput, type FieldErrors } from '../lib/validation';
+import { apiErrorMessage } from '@/lib/api-errors';
+import { validateInput, type FieldErrors } from '@/lib/forms';
+import { LoginChoice, type LoginMode } from '@/components/forms/LoginChoice';
+import { SetupLinkDialog } from '@/components/forms/SetupLinkDialog';
 import { useCreateContractor } from '../api';
 import { COMMON_TRADES } from '../trades';
-import { InlineAlert } from './InlineAlert';
 
 const LABELS = {
   name: 'Name',
@@ -43,7 +43,9 @@ export function ContractorFormModal({ open, onClose, onCreated }: ContractorForm
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
+  const [loginMode, setLoginMode] = useState<LoginMode>('link');
+  // Without a password the API returns a setup link, shown before the dialog closes.
+  const [created, setCreated] = useState<{ id: string; name: string; token: string } | null>(null);
 
   const set = <K extends keyof typeof EMPTY>(key: K, value: (typeof EMPTY)[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
@@ -53,7 +55,7 @@ export function ContractorFormModal({ open, onClose, onCreated }: ContractorForm
     setValues(EMPTY);
     setErrors({});
     setServerError(null);
-    setShowPassword(false);
+    setLoginMode('link');
     onClose();
   };
 
@@ -70,7 +72,8 @@ export function ContractorFormModal({ open, onClose, onCreated }: ContractorForm
         trade: values.trade,
         email: values.email,
         phone: values.phone,
-        loginPassword: values.createLogin ? values.password : undefined,
+        createLogin: values.createLogin || undefined,
+        loginPassword: values.createLogin && loginMode === 'password' ? values.password : undefined,
       },
       LABELS,
     );
@@ -87,10 +90,15 @@ export function ContractorFormModal({ open, onClose, onCreated }: ContractorForm
         trade: result.data.trade,
         email: result.data.email,
         phone: result.data.phone,
+        createLogin: result.data.createLogin,
         loginPassword: result.data.loginPassword,
       },
       {
         onSuccess: (contractor) => {
+          if (contractor.setupToken) {
+            setCreated({ id: contractor.id, name: contractor.name, token: contractor.setupToken });
+            return;
+          }
           toast.success(
             'Contractor added',
             result.data.loginPassword
@@ -120,6 +128,23 @@ export function ContractorFormModal({ open, onClose, onCreated }: ContractorForm
 
   const optionsId = `${formId}-trades`;
 
+  if (created) {
+    return (
+      <SetupLinkDialog
+        token={created.token}
+        name={created.name}
+        onClose={() => {
+          const id = created.id;
+          setCreated(null);
+          setValues(EMPTY);
+          setLoginMode('link');
+          onClose();
+          onCreated(id);
+        }}
+      />
+    );
+  }
+
   return (
     <Modal
       open={open}
@@ -138,7 +163,7 @@ export function ContractorFormModal({ open, onClose, onCreated }: ContractorForm
       }
     >
       <form id={formId} onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-        {serverError && <InlineAlert className="sm:col-span-2">{serverError}</InlineAlert>}
+        {serverError && <Alert className="sm:col-span-2">{serverError}</Alert>}
         <Field label="Name" required error={errors.name}>
           <Input
             value={values.name}
@@ -147,7 +172,7 @@ export function ContractorFormModal({ open, onClose, onCreated }: ContractorForm
             placeholder="Ravi Kumar"
           />
         </Field>
-        <Field label="Company" required error={errors.company}>
+        <Field label="Company" error={errors.company} hint="Leave empty for your own in-house crew">
           <Input
             value={values.company}
             onChange={(e) => set('company', e.target.value)}
@@ -203,27 +228,15 @@ export function ContractorFormModal({ open, onClose, onCreated }: ContractorForm
             They sign in with their email and see only their own assignments, progress and invoices.
           </p>
           {values.createLogin && (
-            <Field
-              label="Password"
-              required
-              error={errors.loginPassword}
-              hint="At least 8 characters with a letter and a number."
-              className="mt-3"
-            >
-              <Input
-                type={showPassword ? 'text' : 'password'}
-                value={values.password}
-                onChange={(e) => set('password', e.target.value)}
-                autoComplete="new-password"
-                trailing={
-                  <IconButton
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    icon={showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    onClick={() => setShowPassword((shown) => !shown)}
-                  />
-                }
+            <div className="mt-3">
+              <LoginChoice
+                mode={loginMode}
+                onModeChange={setLoginMode}
+                password={values.password}
+                onPasswordChange={(value) => set('password', value)}
+                passwordError={errors.loginPassword}
               />
-            </Field>
+            </div>
           )}
         </div>
       </form>

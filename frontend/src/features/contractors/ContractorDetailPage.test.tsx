@@ -15,7 +15,7 @@ import {
   oid,
   ok,
   page,
-} from './test-helpers';
+} from '@/test/contractor-fixtures';
 
 const CONTRACTOR_URL = `/api/v1/contractors/${oid(101)}`;
 const ASSIGNMENTS_URL = `${CONTRACTOR_URL}/assignments`;

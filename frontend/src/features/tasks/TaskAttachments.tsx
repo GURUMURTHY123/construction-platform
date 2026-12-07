@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Paperclip, Upload } from 'lucide-react';
 import { Button, ErrorState, Skeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
-import { DocumentActions } from '@/features/documents/components/DocumentActions';
-import { DocumentIcon } from '@/features/documents/components/DocumentIcon';
-import { UploadDialog } from '@/features/documents/components/UploadDialog';
-import { formatBytes } from '@/features/documents/file-utils';
-import { useDocumentEvents, useDocuments } from '@/features/documents/queries';
-import { formatDate } from '@/lib/format';
+import {
+  DocumentActions,
+  DocumentIcon,
+  UploadDialog,
+  useDocumentEvents,
+  useDocuments,
+} from '@/features/documents';
+import { formatBytes, formatDate } from '@/lib/format';
 
 interface TaskAttachmentsProps {
   taskId: string;

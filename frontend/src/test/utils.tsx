@@ -3,7 +3,7 @@ import { render, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
-import { SYSTEM_ROLE_PERMISSIONS, type RoleKey, type SessionUser } from '@site/shared';
+import { type Page, type RoleKey, type SessionUser, SYSTEM_ROLE_PERMISSIONS } from '@site/shared';
 import { ToastProvider } from '@/components/ui';
 import { AuthContext, type AuthContextValue } from '@/features/auth/auth-context';
 import { SocketContext, type SocketContextValue } from '@/features/realtime/SocketProvider';
@@ -140,3 +140,11 @@ export function renderWithProviders(
   );
   return Object.assign(result, { queryClient: client });
 }
+
+/** A one-page API list response around `data`. */
+export function pageOf<T>(data: T[], overrides: Partial<Page<T>> = {}): Page<T> {
+  return { data, page: 1, limit: 20, total: data.length, totalPages: 1, ...overrides };
+}
+
+/** A valid 24-character id from a small number, because the shared schemas require ObjectIds. */
+export const objectId = (n: number): string => n.toString(16).padStart(24, '0');

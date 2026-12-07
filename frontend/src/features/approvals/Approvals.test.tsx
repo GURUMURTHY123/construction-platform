@@ -9,7 +9,7 @@ import {
   renderWithRealtime,
   routeFetch,
   serverEvent,
-} from '@/features/inventory/test-fixtures';
+} from '@/test/inventory-fixtures';
 import ApprovalsPage from './ApprovalsPage';
 import { ApprovalCard } from './index';
 import { makeApproval } from './test-fixtures';

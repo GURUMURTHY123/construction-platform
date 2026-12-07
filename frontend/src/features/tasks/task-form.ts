@@ -9,6 +9,8 @@ export interface TaskDraft {
   priority: TaskPriority;
   dueDate: string;
   assigneeId: string;
+  /** The outside crew doing the work; "" for none. */
+  contractorId: string;
 }
 
 export type DraftErrors = Partial<Record<keyof TaskDraft, string>>;
@@ -20,6 +22,7 @@ export function toDraft(task: TaskDto): TaskDraft {
     priority: task.priority,
     dueDate: toDateInputValue(task.dueDate),
     assigneeId: task.assigneeId ?? '',
+    contractorId: task.contractorId ?? '',
   };
 }
 
@@ -69,6 +72,9 @@ export function buildPatch(task: TaskDto, draft: TaskDraft): TaskPatch {
     patch.dueDate = draft.dueDate ? `${draft.dueDate}T00:00:00.000Z` : null;
   }
   if (draft.assigneeId !== (task.assigneeId ?? '')) patch.assigneeId = draft.assigneeId || null;
+  if (draft.contractorId !== (task.contractorId ?? '')) {
+    patch.contractorId = draft.contractorId || null;
+  }
   return patch;
 }
 

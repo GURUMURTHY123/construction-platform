@@ -1,17 +1,25 @@
 import { useState, type FormEvent } from 'react';
-import { createOrganizationSchema } from '@site/shared';
+import { ORGANIZATION_STATUSES, createOrganizationSchema } from '@site/shared';
 import { ApiError } from '@/lib/api';
-import { Button, Field, Input, Modal, useToast } from '@/components/ui';
-import { FormError } from '@/features/users/components/FormError';
-import { PasswordField } from '@/features/users/components/PasswordField';
-import {
-  apiFieldErrors,
-  errorMessage,
-  validateForm,
-  type FieldErrors,
-} from '@/features/users/form-utils';
+import { Alert, Button, Field, Input, Modal, Select, Textarea, useToast } from '@/components/ui';
+import { PasswordField } from '@/components/forms/PasswordField';
 import { useCreateOrganization } from '../api';
 import { slugify } from '../slug';
+import { apiErrorMessage, apiFieldErrors, type FieldErrors } from '@/lib/api-errors';
+import { validateInput } from '@/lib/forms';
+
+/** Words shown in validation messages for each field. */
+const FIELD_LABELS = {
+  name: 'Organization name',
+  slug: 'Slug',
+  industry: 'Industry',
+  headquarters: 'Headquarters',
+  country: 'Country',
+  address: 'Address',
+  adminName: 'Admin name',
+  adminEmail: 'Admin email',
+  adminPassword: 'Admin password',
+};
 
 interface CreateOrganizationModalProps {
   open: boolean;
@@ -19,6 +27,19 @@ interface CreateOrganizationModalProps {
 }
 
 const FORM_ID = 'create-organization-form';
+
+const INDUSTRY_SUGGESTIONS = [
+  'Construction',
+  'Infrastructure',
+  'Real estate',
+  'Interiors and fit-out',
+  'Engineering services',
+];
+
+const STATUS_OPTIONS: Record<(typeof ORGANIZATION_STATUSES)[number], string> = {
+  ACTIVE: 'Active (users can sign in)',
+  SUSPENDED: 'Suspended (set up now, open later)',
+};
 
 /** Mounts the dialog only while open, so every opening starts with an empty form. */
 export function CreateOrganizationModal({ open, onClose }: CreateOrganizationModalProps) {
@@ -31,6 +52,11 @@ function CreateOrganizationDialog({ onClose }: { onClose: () => void }) {
   const [values, setValues] = useState({
     name: '',
     slug: '',
+    industry: 'Construction',
+    headquarters: '',
+    country: 'India',
+    address: '',
+    status: 'ACTIVE',
     adminName: '',
     adminEmail: '',
     adminPassword: '',
@@ -53,8 +79,8 @@ function CreateOrganizationDialog({ onClose }: { onClose: () => void }) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setFormError('');
-    const result = validateForm(createOrganizationSchema, values);
-    if (result.errors) {
+    const result = validateInput(createOrganizationSchema, values, FIELD_LABELS);
+    if (!result.ok) {
       setErrors(result.errors);
       return;
     }
@@ -63,7 +89,9 @@ function CreateOrganizationDialog({ onClose }: { onClose: () => void }) {
       onSuccess: (organization) => {
         toast.success(
           `Created ${organization.name}`,
-          `${values.adminName.trim()} can now sign in as its administrator.`,
+          organization.status === 'ACTIVE'
+            ? `${values.adminName.trim()} can now sign in as its administrator.`
+            : 'It is suspended: activate it when its users should be able to sign in.',
         );
         onClose();
       },
@@ -77,7 +105,7 @@ function CreateOrganizationDialog({ onClose }: { onClose: () => void }) {
         } else if (Object.keys(fromServer).length > 0) {
           setErrors(fromServer);
         } else {
-          setFormError(errorMessage(error));
+          setFormError(apiErrorMessage(error));
         }
       },
     });
@@ -101,7 +129,7 @@ function CreateOrganizationDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <form id={FORM_ID} onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {formError && <FormError message={formError} />}
+        {formError && <Alert>{formError}</Alert>}
         <Field label="Organization name" error={errors.name} required>
           <Input
             value={values.name}
@@ -124,6 +152,58 @@ function CreateOrganizationDialog({ onClose }: { onClose: () => void }) {
             }}
             autoComplete="off"
             spellCheck={false}
+          />
+        </Field>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Industry" error={errors.industry} required>
+            <Input
+              value={values.industry}
+              onChange={(event) => set('industry', event.target.value)}
+              list="organization-industries"
+              autoComplete="off"
+            />
+          </Field>
+          <Field label="Status" error={errors.status} required>
+            <Select value={values.status} onChange={(event) => set('status', event.target.value)}>
+              {ORGANIZATION_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {STATUS_OPTIONS[status]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field
+            label="Headquarters"
+            error={errors.headquarters}
+            hint="City of the head office."
+            required
+          >
+            <Input
+              value={values.headquarters}
+              onChange={(event) => set('headquarters', event.target.value)}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label="Country" error={errors.country} required>
+            <Input
+              value={values.country}
+              onChange={(event) => set('country', event.target.value)}
+              autoComplete="off"
+            />
+          </Field>
+        </div>
+        <datalist id="organization-industries">
+          {INDUSTRY_SUGGESTIONS.map((industry) => (
+            <option key={industry} value={industry} />
+          ))}
+        </datalist>
+        <Field label="Address" error={errors.address} required>
+          <Textarea
+            value={values.address}
+            onChange={(event) => set('address', event.target.value)}
+            rows={2}
+            placeholder="Building, street, area, city - PIN"
           />
         </Field>
 

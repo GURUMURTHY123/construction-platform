@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 
-const API_TARGET = 'http://localhost:4000';
+// Where the dev server forwards /api and /socket.io; override to point at another API instance.
+const API_TARGET = process.env.API_TARGET ?? 'http://localhost:4000';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

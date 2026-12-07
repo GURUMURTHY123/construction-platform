@@ -31,4 +31,5 @@ export const qk = {
   documents: resource('documents'),
   audit: resource('audit'),
   dashboard: resource('dashboard'),
+  platform: { overview: ['platform', 'overview'] as const },
 };

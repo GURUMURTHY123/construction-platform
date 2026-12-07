@@ -1,7 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { DashboardDto, Page, ProjectDto } from '@site/shared';
+import type { DashboardDto } from '@site/shared';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
+import { projectLookupQuery } from '@/lib/project-lookups';
 
 /**
  * The dashboard numbers, optionally narrowed to one project. While a new filter loads, the
@@ -24,9 +25,7 @@ export function useDashboard(projectId: string, enabled: boolean) {
 /** Projects for the filter dropdown. 100 is the API's page cap, plenty for a dropdown. */
 export function useProjectOptions(enabled: boolean) {
   return useQuery({
-    queryKey: qk.projects.list({ scope: 'dashboard-filter', limit: 100 }),
-    queryFn: ({ signal }) =>
-      api.get<Page<ProjectDto>>('/projects', { query: { limit: 100 }, signal }),
+    ...projectLookupQuery(),
     enabled,
   });
 }

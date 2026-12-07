@@ -13,8 +13,9 @@ import {
   useToast,
 } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/format';
-import { useContractorAssignments, useProjectLookup, useUpdateAssignment } from '../api';
-import { apiErrorMessage } from '../lib/errors';
+import { useContractorAssignments, useUpdateAssignment } from '../api';
+import { useProjectLookup } from '@/lib/project-lookups';
+import { apiErrorMessage } from '@/lib/api-errors';
 import { AssignmentFormModal } from './AssignmentFormModal';
 import { EditCostModal } from './EditCostModal';
 import { AssignmentStatusBadge } from './StatusBadges';

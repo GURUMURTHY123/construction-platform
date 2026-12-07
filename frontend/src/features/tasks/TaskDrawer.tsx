@@ -16,6 +16,9 @@ import { TaskAttachments } from './TaskAttachments';
 import { TaskComments } from './TaskComments';
 import { TaskDependencies } from './TaskDependencies';
 import { TaskFields } from './TaskFields';
+import { TaskInvoices } from './TaskInvoices';
+import { TaskMaterials } from './TaskMaterials';
+import { TaskWorkLog } from './TaskWorkLog';
 import { deleteTaskRequest, updateTaskRequest } from './tasks-api';
 import { isContractorUser } from './task-utils';
 
@@ -269,6 +272,20 @@ function TaskEditor({ task, members, projectTasks, onClose }: TaskEditorProps) {
               onConflict={setConflict}
             />
           </Section>
+
+          <Section title="Work log">
+            <TaskWorkLog task={task} />
+          </Section>
+
+          <Section title="Materials">
+            <TaskMaterials task={task} />
+          </Section>
+
+          {can('invoices', 'VIEW') && (
+            <Section title="Invoices">
+              <TaskInvoices task={task} />
+            </Section>
+          )}
 
           <Section title="Comments">
             <TaskComments

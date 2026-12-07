@@ -5,9 +5,9 @@ import { Lock } from 'lucide-react';
 import type { ProjectMemberDto, TaskDto, TaskStatus } from '@site/shared';
 import { Badge } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { STATUS_LABELS } from './constants';
 import { memberName } from './hooks';
 import { TaskCard } from './TaskCard';
+import { TASK_STATUS_LABELS } from '@/lib/task-labels';
 
 /** The small coloured dot in front of the column name. */
 const DOT_CLASSES: Record<TaskStatus, string> = {
@@ -35,6 +35,10 @@ interface BoardColumnProps {
   onOpenTask: (taskId: string) => void;
   /** Rendered at the bottom of the column (the quick-add control). */
   footer?: ReactNode;
+  /** On the all-projects board: the project code to show on each card. */
+  projectCodeOf?: (projectId: string) => string | undefined;
+  /** The contractor company name for a task's contractor id. */
+  contractorNameOf?: (contractorId: string) => string | undefined;
 }
 
 export function BoardColumn({
@@ -49,6 +53,8 @@ export function BoardColumn({
   highlighted,
   onOpenTask,
   footer,
+  projectCodeOf,
+  contractorNameOf,
 }: BoardColumnProps) {
   // The column itself is a drop target so a card can be dropped on empty space or below the last card.
   const { setNodeRef } = useDroppable({ id: status, disabled: dropDisabled });
@@ -67,7 +73,7 @@ export function BoardColumn({
       <header className="mb-3 flex items-center justify-between gap-2 px-1">
         <h3 id={headingId} className="flex items-center gap-2 text-sm font-semibold text-ink">
           <span aria-hidden="true" className={cn('size-2.5 rounded-full', DOT_CLASSES[status])} />
-          {STATUS_LABELS[status]}
+          {TASK_STATUS_LABELS[status]}
         </h3>
         <Badge title={`${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`}>
           {tasks.length}
@@ -91,6 +97,8 @@ export function BoardColumn({
               key={task.id}
               task={task}
               assigneeName={memberName(members, task.assigneeId)}
+              projectCode={projectCodeOf?.(task.projectId)}
+              contractorName={task.contractorId ? contractorNameOf?.(task.contractorId) : undefined}
               canDrag={canDrag && !movingIds.has(task.id)}
               flashing={flashingIds.has(task.id)}
               onOpen={onOpenTask}

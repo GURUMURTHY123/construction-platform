@@ -8,6 +8,7 @@ import {
   type WorkflowDto,
 } from '@site/shared';
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -22,12 +23,11 @@ import {
   Skeleton,
   useToast,
 } from '@/components/ui';
-import { FormBanner } from '@/features/inventory/components/FormBanner';
-import { describeError, detailsOf } from '@/features/inventory/form-utils';
 import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { APPROVAL_TYPE_LABELS } from '../labels';
 import { useRoleLabeler, useRolesQuery, useWorkflowsQuery, workflowsKey } from '../queries';
+import { apiErrorMessage, detailsOf } from '@/lib/api-errors';
 
 const MAX_STAGES = 4;
 
@@ -142,7 +142,9 @@ function WorkflowEditor({ workflow, roleOptions, onClose }: WorkflowEditorProps)
         );
         return;
       }
-      setFormError(describeError(error, 'The workflow could not be saved. Please try again.'));
+      setFormError(
+        apiErrorMessage(error, {}, 'The workflow could not be saved. Please try again.'),
+      );
     },
   });
 
@@ -173,7 +175,7 @@ function WorkflowEditor({ workflow, roleOptions, onClose }: WorkflowEditorProps)
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      {formError && <FormBanner>{formError}</FormBanner>}
+      {formError && <Alert>{formError}</Alert>}
 
       <ol className="space-y-4">
         {draft.map((stage, index) => (
@@ -284,7 +286,7 @@ function WorkflowCard({
       setEditing(false);
     },
     onError: (error) => {
-      toast.error('Could not reset the workflow', describeError(error));
+      toast.error('Could not reset the workflow', apiErrorMessage(error));
       setConfirmReset(false);
     },
   });
@@ -375,10 +377,10 @@ export function WorkflowsPanel() {
       </div>
 
       {roles.isError && (
-        <FormBanner tone="warning">
+        <Alert tone="warning">
           The list of roles could not be loaded, so only the roles already on each stage can be kept
           or removed.
-        </FormBanner>
+        </Alert>
       )}
 
       {workflows.isPending ? (

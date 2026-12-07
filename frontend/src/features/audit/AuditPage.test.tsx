@@ -11,7 +11,7 @@ import {
   objectId,
   pageOf,
   parse,
-} from '@/features/users/test-utils';
+} from '@/test/admin-fixtures';
 import AuditPage from './AuditPage';
 
 const moved: AuditLogDto = {

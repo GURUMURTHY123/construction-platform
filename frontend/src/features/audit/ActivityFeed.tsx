@@ -9,7 +9,7 @@ import { formatDateTime, formatRelative } from '@/lib/format';
 import { qk } from '@/lib/query-keys';
 import { useAuditLogs } from './api';
 import { resourceLabel } from './labels';
-import { useSocketEvents } from './use-socket-events';
+import { useSocketEvents } from '@/features/realtime/hooks';
 
 const FEED_SIZE = 20;
 /** Waits for a burst of events (a drag across columns fires several) before refetching once. */

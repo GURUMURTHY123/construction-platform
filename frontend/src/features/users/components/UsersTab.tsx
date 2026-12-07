@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pencil, Plus, Users } from 'lucide-react';
+import { KeyRound, Pencil, Plus, Users } from 'lucide-react';
 import { ROLE_KEYS, ROLE_LABELS, type UserDto } from '@site/shared';
 import {
   Avatar,
@@ -9,8 +9,10 @@ import {
   ErrorState,
   IconButton,
   Pagination,
+  SearchInput,
   Select,
   Skeleton,
+  SortHeader,
   Table,
   TableBody,
   TableCell,
@@ -18,16 +20,18 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  useToast,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
 import { formatDate } from '@/lib/format';
-import { useRoles, useUsers } from '../api';
-import { useUrlParams } from '../use-url-params';
+import { useNewSetupLink, useRoles, useUsers } from '../api';
+import { useUrlState } from '@/lib/url-state';
 import { CreateUserModal } from './CreateUserModal';
 import { EditUserModal } from './EditUserModal';
 import { RoleBadge } from './RoleBadge';
-import { SearchBox } from './SearchBox';
-import { SortHeader } from './SortHeader';
+import { Link } from 'react-router-dom';
+import { apiErrorMessage } from '@/lib/api-errors';
+import { SetupLinkDialog } from '@/components/forms/SetupLinkDialog';
 
 const PAGE_SIZE = 10;
 const DEFAULT_SORT = 'name:asc';
@@ -35,7 +39,7 @@ const COLUMN_COUNT = 6;
 
 export function UsersTab() {
   const { user: me, can } = useAuth();
-  const url = useUrlParams();
+  const url = useUrlState();
   const canManage = can('users', 'FULL');
   // Listing roles needs its own permission; without it the filter falls back to the system roles.
   const canReadRoles = can('roles', 'VIEW');
@@ -57,6 +61,9 @@ export function UsersTab() {
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<UserDto | null>(null);
+  const [linkFor, setLinkFor] = useState<{ name: string; token: string } | null>(null);
+  const newLink = useNewSetupLink();
+  const toast = useToast();
 
   const roleFilterOptions = roles.data
     ? roles.data.data.map((role) => ({ value: role.key, label: role.name }))
@@ -71,18 +78,18 @@ export function UsersTab() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1 sm:max-w-sm">
-          <SearchBox
-            label="Search users"
+          <SearchInput
+            aria-label="Search users"
             placeholder="Search by name or email"
             value={q}
-            onSearch={(value) => url.set({ q: value })}
+            onCommit={(value) => url.update({ q: value })}
           />
         </div>
         <div className="w-full sm:w-48">
           <Select
             aria-label="Filter by role"
             value={roleKey}
-            onChange={(event) => url.set({ role: event.target.value })}
+            onChange={(event) => url.update({ role: event.target.value })}
           >
             <option value="">All roles</option>
             {roleFilterOptions.map((option) => (
@@ -96,7 +103,7 @@ export function UsersTab() {
           <Select
             aria-label="Filter by status"
             value={isActive}
-            onChange={(event) => url.set({ active: event.target.value })}
+            onChange={(event) => url.update({ active: event.target.value })}
           >
             <option value="">Any status</option>
             <option value="true">Active</option>
@@ -104,7 +111,7 @@ export function UsersTab() {
           </Select>
         </div>
         {hasFilters && (
-          <Button variant="ghost" onClick={() => url.set({ q: null, role: null, active: null })}>
+          <Button variant="ghost" onClick={() => url.update({ q: null, role: null, active: null })}>
             Clear filters
           </Button>
         )}
@@ -135,13 +142,13 @@ export function UsersTab() {
                     label="Name"
                     field="name"
                     sort={sort}
-                    onSort={(next) => url.set({ sort: next })}
+                    onSort={(next) => url.update({ sort: next })}
                   />
                   <SortHeader
                     label="Email"
                     field="email"
                     sort={sort}
-                    onSort={(next) => url.set({ sort: next })}
+                    onSort={(next) => url.update({ sort: next })}
                   />
                   <TableHeaderCell>Role</TableHeaderCell>
                   <TableHeaderCell>Status</TableHeaderCell>
@@ -149,7 +156,7 @@ export function UsersTab() {
                     label="Created"
                     field="createdAt"
                     sort={sort}
-                    onSort={(next) => url.set({ sort: next })}
+                    onSort={(next) => url.update({ sort: next })}
                   />
                   <TableHeaderCell>
                     <span className="sr-only">Actions</span>
@@ -173,7 +180,7 @@ export function UsersTab() {
                         hasFilters ? (
                           <Button
                             variant="secondary"
-                            onClick={() => url.set({ q: null, role: null, active: null })}
+                            onClick={() => url.update({ q: null, role: null, active: null })}
                           >
                             Clear filters
                           </Button>
@@ -202,24 +209,56 @@ export function UsersTab() {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <RoleBadge roleKey={row.roleKey} roles={roles.data?.data} />
-                          {row.contractorId && <Badge>Contractor login</Badge>}
+                          {row.contractorId && (
+                            <Link
+                              to={`/contractors/${row.contractorId}`}
+                              className="rounded-full hover:underline"
+                              title="Open their contractor profile"
+                            >
+                              <Badge>Contractor profile</Badge>
+                            </Link>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge tone={row.isActive ? 'success' : 'neutral'}>
-                          {row.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone={row.isActive ? 'success' : 'neutral'}>
+                            {row.isActive ? 'Active' : 'Inactive'}
+                          </Badge>
+                          {!row.passwordSet && <Badge tone="warning">Password not set</Badge>}
+                        </div>
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-ink-muted">
                         {formatDate(row.createdAt)}
                       </TableCell>
                       <TableCell className="text-right">
                         {canManage && (
-                          <IconButton
-                            aria-label={`Edit ${row.name}`}
-                            icon={<Pencil className="size-4" />}
-                            onClick={() => setEditing(row)}
-                          />
+                          <div className="flex justify-end gap-1">
+                            {row.isActive && (
+                              <IconButton
+                                aria-label={`New setup link for ${row.name}`}
+                                title="New setup link (they choose a new password)"
+                                icon={<KeyRound className="size-4" />}
+                                disabled={newLink.isPending}
+                                onClick={() =>
+                                  newLink.mutate(row.id, {
+                                    onSuccess: ({ setupToken }) =>
+                                      setLinkFor({ name: row.name, token: setupToken }),
+                                    onError: (error) =>
+                                      toast.error(
+                                        'Could not create a link',
+                                        apiErrorMessage(error),
+                                      ),
+                                  })
+                                }
+                              />
+                            )}
+                            <IconButton
+                              aria-label={`Edit ${row.name}`}
+                              icon={<Pencil className="size-4" />}
+                              onClick={() => setEditing(row)}
+                            />
+                          </div>
                         )}
                       </TableCell>
                     </TableRow>
@@ -235,12 +274,17 @@ export function UsersTab() {
               total={users.data.total}
               itemLabel="users"
               disabled={users.isPlaceholderData}
-              onPageChange={(page) => url.set({ page: String(page) }, { push: true })}
+              onPageChange={(page) => url.update({ page: String(page) }, { push: true })}
             />
           )}
         </>
       )}
 
+      <SetupLinkDialog
+        token={linkFor?.token ?? null}
+        name={linkFor?.name ?? ''}
+        onClose={() => setLinkFor(null)}
+      />
       <CreateUserModal
         open={creating}
         onClose={() => setCreating(false)}

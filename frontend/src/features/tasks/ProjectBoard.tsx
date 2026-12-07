@@ -30,19 +30,23 @@ import {
   isTaskStatus,
   planMove,
 } from './board-logic';
-import { STATUS_LABELS } from './constants';
 import {
   memberName,
-  useDebouncedValue,
   useMoveTask,
   useProjectMembers,
   useProjectTasks,
   useTaskRealtime,
 } from './hooks';
+import { NewTaskModal } from './NewTaskModal';
 import { QuickAddTask } from './QuickAddTask';
 import { CARD_CLASSES, TaskCardContent } from './TaskCard';
 import { TaskDrawer } from './TaskDrawer';
 import { isContractorUser } from './task-utils';
+import { useDebouncedValue } from '@/lib/hooks';
+import { TASK_STATUS_LABELS } from '@/lib/task-labels';
+import { Plus } from 'lucide-react';
+import { useClockEvents } from './work-log';
+import { useContractorNames } from './contractors';
 
 /** How long a card keeps its highlight after someone else changed it. */
 const FLASH_MS = 1600;
@@ -56,6 +60,8 @@ const SEARCH_DEBOUNCE_MS = 300;
  */
 export function ProjectBoard({ projectId }: { projectId: string }) {
   const { user, can } = useAuth();
+  useClockEvents();
+  const contractorNames = useContractorNames();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
 
@@ -63,6 +69,7 @@ export function ProjectBoard({ projectId }: { projectId: string }) {
   const canEdit = can('tasks', 'EDIT');
   // The API refuses task creation to contractors, so the control is not even offered.
   const canCreate = canEdit && !contractor;
+  const [creating, setCreating] = useState(false);
 
   // ---- filters, all kept in the URL (other params such as `tab` are left alone)
   const q = params.get('q') ?? '';
@@ -199,20 +206,20 @@ export function ProjectBoard({ projectId }: { projectId: string }) {
       if (!task) return undefined;
       const column = columns[task.status];
       const place = column.findIndex((candidate) => candidate.id === task.id) + 1;
-      return `Picked up task ${task.title}. It is in ${STATUS_LABELS[task.status]}, position ${place} of ${column.length}.`;
+      return `Picked up task ${task.title}. It is in ${TASK_STATUS_LABELS[task.status]}, position ${place} of ${column.length}.`;
     },
     onDragOver: ({ active, over }) => {
       const task = tasksById.get(String(active.id));
       if (!task || !over) return task ? `Task ${task.title} is not over a column.` : undefined;
       const status = statusOfTarget(String(over.id));
-      return status ? `Task ${task.title} is over ${STATUS_LABELS[status]}.` : undefined;
+      return status ? `Task ${task.title} is over ${TASK_STATUS_LABELS[status]}.` : undefined;
     },
     onDragEnd: ({ active, over }) => {
       const task = tasksById.get(String(active.id));
       if (!task) return undefined;
       const status = over ? statusOfTarget(String(over.id)) : null;
       return status
-        ? `Dropped task ${task.title} in ${STATUS_LABELS[status]}.`
+        ? `Dropped task ${task.title} in ${TASK_STATUS_LABELS[status]}.`
         : `Task ${task.title} was dropped outside a column and did not move.`;
     },
     onDragCancel: ({ active }) => {
@@ -251,7 +258,25 @@ export function ProjectBoard({ projectId }: { projectId: string }) {
           })
         }
         onClear={clearFilters}
+        actions={
+          canCreate && (
+            <Button
+              leadingIcon={<Plus aria-hidden="true" className="size-4" />}
+              onClick={() => setCreating(true)}
+            >
+              New task
+            </Button>
+          )
+        }
       />
+      {creating && (
+        <NewTaskModal
+          projectId={projectId}
+          members={membersQuery.data}
+          onClose={() => setCreating(false)}
+          onCreated={(task) => openTask(task.id)}
+        />
+      )}
 
       {tasksQuery.isPending ? (
         <BoardSkeleton />
@@ -304,6 +329,7 @@ export function ProjectBoard({ projectId }: { projectId: string }) {
                   dropDisabled={contractor && status === 'DONE'}
                   dragging={activeId !== null}
                   highlighted={overStatus === status}
+                  contractorNameOf={(id) => contractorNames.get(id)}
                   onOpenTask={openTask}
                   footer={canCreate && <QuickAddTask projectId={projectId} status={status} />}
                 />

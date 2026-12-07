@@ -1,12 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AssignmentDto,
+  ContractorCreatedDto,
   ContractorDto,
-  CreateAssignmentInput,
   ContractorStatus,
+  CreateAssignmentInput,
   Page,
   ProgressDto,
-  ProjectDto,
   SubmitProgressInput,
   UpdateAssignmentInput,
   UpdateContractorInput,
@@ -57,14 +57,34 @@ export interface NewContractor {
   trade: string;
   email: string;
   phone: string;
+  createLogin?: boolean;
   loginPassword?: string;
 }
 
 export function useCreateContractor() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: NewContractor) => api.post<ContractorDto>('/contractors', input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.contractors.all }),
+    mutationFn: (input: NewContractor) => api.post<ContractorCreatedDto>('/contractors', input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.contractors.all });
+      void queryClient.invalidateQueries({ queryKey: qk.users.all });
+    },
+  });
+}
+
+/** Gives a contractor without a login one; without a password the response carries a setup link. */
+export function useGiveContractorLogin(contractorId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (password?: string) =>
+      api.post<ContractorCreatedDto>(
+        `/contractors/${contractorId}/login`,
+        password ? { password } : {},
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.contractors.all });
+      void queryClient.invalidateQueries({ queryKey: qk.users.all });
+    },
   });
 }
 
@@ -131,33 +151,4 @@ export function useSubmitProgress(assignmentId: string) {
       api.post<ProgressDto>(`/assignments/${assignmentId}/progress`, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.contractors.all }),
   });
-}
-
-// ---- projects (names for ids)
-
-export interface ProjectLookup {
-  projects: ProjectDto[];
-  byId: Map<string, ProjectDto>;
-  isLoading: boolean;
-}
-
-/**
- * Assignments, invoices and budgets only carry a project id, so screens fetch the project list once
- * (cached for a minute and shared) and look names up from it. The API caps a page at 100 projects.
- */
-export function useProjectLookup(): ProjectLookup {
-  const query = useQuery({
-    queryKey: qk.projects.list({ purpose: 'lookup', limit: 100 }),
-    queryFn: ({ signal }) =>
-      api.get<Page<ProjectDto>>('/projects', { query: { limit: 100 }, signal }),
-    staleTime: 60_000,
-  });
-  const projects = query.data?.data ?? [];
-  const byId = new Map(projects.map((project) => [project.id, project]));
-  return { projects, byId, isLoading: query.isLoading };
-}
-
-/** "APX-001 · Riverside Tower", or a neutral label while the project list is loading. */
-export function projectLabel(project: ProjectDto | undefined): string {
-  return project ? `${project.code} · ${project.name}` : 'Project';
 }

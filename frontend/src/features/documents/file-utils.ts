@@ -1,19 +1,7 @@
 import { DOCUMENT_EXTENSIONS, MAX_DOCUMENT_BYTES, type DocumentCategory } from '@site/shared';
 import { ApiError } from '@/lib/api';
 import { CATEGORY_LABELS } from './labels';
-
-/** 1536 -> "1.5 KB". Uses 1024-based units, like most file managers. */
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB'];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`;
-}
+import { formatBytes } from '@/lib/format';
 
 /** "Site Plan.PDF" -> "pdf". Empty when the name has no extension. */
 export function extensionOf(fileName: string): string {

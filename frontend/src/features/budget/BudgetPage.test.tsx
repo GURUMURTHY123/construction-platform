@@ -4,7 +4,7 @@ import { cloneElement, type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProjectBudgetDto } from '@site/shared';
 import { makeUser, renderWithProviders } from '@/test/utils';
-import { mockApi, page } from '@/features/contractors/test-helpers';
+import { mockApi, page } from '@/test/contractor-fixtures';
 import BudgetPage from './BudgetPage';
 
 // Recharts measures its parent, which has no size in jsdom, so give the chart a fixed one.

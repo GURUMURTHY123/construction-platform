@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useState } from 'react';
-import { Building2, Calendar, Mail, Pencil, Phone } from 'lucide-react';
+import { Building2, Calendar, KeyRound, Mail, Pencil, Phone } from 'lucide-react';
 import {
   Avatar,
   Badge,
@@ -24,8 +24,9 @@ import { AssignmentsTab } from './components/AssignmentsTab';
 import { ContractorEditModal } from './components/ContractorEditModal';
 import { ProgressTab } from './components/ProgressTab';
 import { ContractorStatusBadge, LoginBadge } from './components/StatusBadges';
-import { useInvalidateOnEvents } from './lib/realtime';
-import { useUrlState } from './lib/url-state';
+import { useInvalidateOnEvents } from '@/features/realtime/hooks';
+import { useUrlState } from '@/lib/url-state';
+import { GiveLoginModal } from './components/GiveLoginModal';
 
 const TAB_IDS = ['assignments', 'progress', 'invoices'] as const;
 
@@ -36,6 +37,7 @@ export default function ContractorDetailPage() {
   const navigate = useNavigate();
   const { params, update } = useUrlState();
   const [editing, setEditing] = useState(false);
+  const [givingLogin, setGivingLogin] = useState(false);
 
   const query = useContractor(contractorId);
   const contractor = query.data;
@@ -116,7 +118,7 @@ export default function ContractorDetailPage() {
                 </div>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 text-ink-muted">
                   <Building2 className="size-4" aria-hidden="true" />
-                  <span>{contractor.company}</span>
+                  <span>{contractor.company || 'In-house'}</span>
                   <Badge tone="brand">{contractor.trade}</Badge>
                 </p>
                 <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
@@ -132,11 +134,13 @@ export default function ContractorDetailPage() {
                       </a>
                     </dd>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Phone className="size-4" aria-hidden="true" />
-                    <dt className="sr-only">Phone</dt>
-                    <dd>{contractor.phone}</dd>
-                  </div>
+                  {contractor.phone && (
+                    <div className="flex items-center gap-2">
+                      <Phone className="size-4" aria-hidden="true" />
+                      <dt className="sr-only">Phone</dt>
+                      <dd>{contractor.phone}</dd>
+                    </div>
+                  )}
                   <div className="flex items-center gap-2">
                     <Calendar className="size-4" aria-hidden="true" />
                     <dt className="sr-only">Added</dt>
@@ -146,13 +150,27 @@ export default function ContractorDetailPage() {
               </div>
             </div>
             {canManage && (
-              <Button
-                variant="secondary"
-                leadingIcon={<Pencil className="size-4" />}
-                onClick={() => setEditing(true)}
-              >
-                Edit
-              </Button>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {!contractor.hasLogin && contractor.status === 'ACTIVE' && (
+                  <Button
+                    variant="secondary"
+                    leadingIcon={<KeyRound className="size-4" />}
+                    onClick={() => setGivingLogin(true)}
+                  >
+                    Give login access
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  leadingIcon={<Pencil className="size-4" />}
+                  onClick={() => setEditing(true)}
+                >
+                  Edit
+                </Button>
+              </div>
+            )}
+            {givingLogin && (
+              <GiveLoginModal contractor={contractor} onClose={() => setGivingLogin(false)} />
             )}
           </CardBody>
         </Card>

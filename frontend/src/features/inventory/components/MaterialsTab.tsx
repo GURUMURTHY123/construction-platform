@@ -11,6 +11,7 @@ import {
   IconButton,
   Pagination,
   ProgressBar,
+  SearchInput,
   Select,
   Skeleton,
   Table,
@@ -26,12 +27,11 @@ import { cn } from '@/lib/cn';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { qk } from '@/lib/query-keys';
 import { DEFAULT_MATERIAL_SORT, MATERIAL_SORT_OPTIONS, UNIT_LABELS } from '../labels';
-import { pageFrom, useUrlListState } from '../list-state';
+import { parsePage, useUrlListState } from '@/lib/url-state';
 import { useMaterialsQuery } from '../queries';
 import { CreateMaterialModal } from './CreateMaterialModal';
 import { EditMaterialModal } from './EditMaterialModal';
 import { LedgerDrawer } from './LedgerDrawer';
-import { SearchBox } from './SearchBox';
 import { AdjustStockModal, ReceiveStockModal } from './StockModals';
 
 const FILTER_KEYS = ['q', 'lowStock', 'unit', 'sort', 'page'] as const;
@@ -111,7 +111,7 @@ export function MaterialsTab() {
 
   const sort = values.sort || DEFAULT_MATERIAL_SORT;
   const materials = useMaterialsQuery({
-    page: pageFrom(values.page),
+    page: parsePage(values.page),
     q: values.q ?? '',
     lowStock: values.lowStock === 'true',
     unit: values.unit ?? '',
@@ -138,9 +138,9 @@ export function MaterialsTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <SearchBox
+        <SearchInput
           className="w-full sm:w-72"
-          label="Search materials"
+          aria-label="Search materials"
           placeholder="Search by name or SKU"
           value={values.q ?? ''}
           onCommit={(q) => update({ q })}

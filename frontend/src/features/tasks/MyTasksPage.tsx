@@ -19,11 +19,11 @@ import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import { qk } from '@/lib/query-keys';
 import { groupByStatus, isTaskStatus } from './board-logic';
-import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS } from './constants';
 import { useTaskRealtime } from './hooks';
 import { TaskDrawer } from './TaskDrawer';
 import { fetchMyTasks, fetchProjectLookup } from './tasks-api';
 import { formatDueDate, isContractorUser, isOverdue } from './task-utils';
+import { TASK_PRIORITY_LABELS, TASK_PRIORITY_TONES, TASK_STATUS_LABELS } from '@/lib/task-labels';
 
 /** Oldest due date first; tasks without one go last. */
 function byDueDate(a: TaskDto, b: TaskDto): number {
@@ -33,9 +33,12 @@ function byDueDate(a: TaskDto, b: TaskDto): number {
   return a.dueDate.localeCompare(b.dueDate);
 }
 
-/** "My tasks": everything assigned to you across projects, grouped by status. */
-export default function MyTasksPage() {
-  usePageTitle('My tasks');
+/**
+ * Everything assigned to you across projects, grouped by status. Shown as the "Assigned to me" view of
+ * the Tasks page (`embedded` hides this component's own page header there).
+ */
+export default function MyTasksPage({ embedded = false }: { embedded?: boolean }) {
+  usePageTitle(embedded ? 'Tasks' : 'My tasks');
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const contractor = isContractorUser(user);
@@ -94,14 +97,16 @@ export default function MyTasksPage() {
 
   return (
     <>
-      <PageHeader
-        title="My tasks"
-        description={
-          contractor
-            ? 'Tasks assigned to your company.'
-            : 'Everything assigned to you, across all your projects.'
-        }
-      />
+      {!embedded && (
+        <PageHeader
+          title="My tasks"
+          description={
+            contractor
+              ? 'Tasks assigned to your company.'
+              : 'Everything assigned to you, across all your projects.'
+          }
+        />
+      )}
 
       <div role="search" aria-label="Filter tasks" className="mb-5 flex flex-wrap items-end gap-3">
         <div className="w-full sm:w-52">
@@ -116,7 +121,7 @@ export default function MyTasksPage() {
             <option value="">All statuses</option>
             {TASK_STATUSES.map((value) => (
               <option key={value} value={value}>
-                {STATUS_LABELS[value]}
+                {TASK_STATUS_LABELS[value]}
               </option>
             ))}
           </Select>
@@ -193,12 +198,12 @@ export default function MyTasksPage() {
                       ) : (
                         <ChevronRight aria-hidden="true" className="size-4" />
                       )}
-                      {STATUS_LABELS[key]}
+                      {TASK_STATUS_LABELS[key]}
                       <Badge>{groups[key].length}</Badge>
                     </button>
                   ) : (
                     <span className="inline-flex items-center gap-2">
-                      {STATUS_LABELS[key]}
+                      {TASK_STATUS_LABELS[key]}
                       <Badge>{groups[key].length}</Badge>
                     </span>
                   )}
@@ -258,7 +263,9 @@ function TaskRow({ task, project, onOpen }: TaskRowProps) {
           </span>
         </span>
         <span className="flex shrink-0 flex-wrap items-center gap-2">
-          <Badge tone={PRIORITY_TONES[task.priority]}>{PRIORITY_LABELS[task.priority]}</Badge>
+          <Badge tone={TASK_PRIORITY_TONES[task.priority]}>
+            {TASK_PRIORITY_LABELS[task.priority]}
+          </Badge>
           {task.dueDate ? (
             overdue ? (
               <Badge tone="danger">Overdue · {formatDueDate(task.dueDate)}</Badge>

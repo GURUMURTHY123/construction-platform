@@ -10,13 +10,17 @@ import {
   objectId,
   pageOf,
   parse,
-} from '@/features/users/test-utils';
+} from '@/test/admin-fixtures';
 import OrganizationsPage from './OrganizationsPage';
 
 const apex: OrganizationDto = {
   id: objectId(1),
   name: 'Apex Builders',
   slug: 'apex-builders',
+  industry: 'Construction',
+  headquarters: 'Pune',
+  country: 'India',
+  address: 'Baner Road, Pune - 411045',
   status: 'ACTIVE',
   createdAt: '2026-01-10T08:00:00.000Z',
 };
@@ -24,6 +28,10 @@ const harbor: OrganizationDto = {
   id: objectId(2),
   name: 'Harbor Civil',
   slug: 'harbor-civil',
+  industry: 'Infrastructure',
+  headquarters: 'Chennai',
+  country: 'India',
+  address: 'Anna Salai, Chennai - 600002',
   status: 'SUSPENDED',
   createdAt: '2026-02-15T08:00:00.000Z',
 };
@@ -108,6 +116,11 @@ describe('New organization', () => {
     const { user, dialog } = await openCreate();
 
     await user.type(within(dialog).getByLabelText(/^Organization name/), 'Skyline Homes');
+    await user.type(within(dialog).getByLabelText(/^Headquarters/), 'Hyderabad');
+    await user.type(
+      within(dialog).getByLabelText(/^Address/),
+      'NCC House, Madhapur, Hyderabad - 500081',
+    );
     await user.type(within(dialog).getByLabelText(/^Admin name/), 'Neha Shah');
     await user.type(within(dialog).getByLabelText(/^Admin email/), 'Neha@Skyline.test');
     await user.type(within(dialog).getByLabelText(/^Admin password/), 'Strong123');
@@ -117,6 +130,11 @@ describe('New organization', () => {
     expect(api.calls.find((call) => call.method === 'POST')?.body).toEqual({
       name: 'Skyline Homes',
       slug: 'skyline-homes',
+      industry: 'Construction',
+      headquarters: 'Hyderabad',
+      country: 'India',
+      address: 'NCC House, Madhapur, Hyderabad - 500081',
+      status: 'ACTIVE',
       adminName: 'Neha Shah',
       adminEmail: 'neha@skyline.test',
       adminPassword: 'Strong123',

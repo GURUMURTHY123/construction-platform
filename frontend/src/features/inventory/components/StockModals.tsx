@@ -1,21 +1,14 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { adjustStockSchema, receiveStockSchema, type MaterialDto } from '@site/shared';
-import { Button, Field, Input, Modal, useToast } from '@/components/ui';
+import { Alert, Button, Field, Input, Modal, useToast } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
 import { formatNumber } from '@/lib/format';
 import { qk } from '@/lib/query-keys';
-import {
-  describeError,
-  detailsOf,
-  issuesToErrors,
-  numberFrom,
-  serverFieldErrors,
-  useFocusFirstInvalid,
-  type FieldErrors,
-} from '../form-utils';
+import { issuesToErrors } from '../form-utils';
 import { UNIT_LABELS } from '../labels';
-import { FormBanner } from './FormBanner';
+import { apiErrorMessage, apiFieldErrors, detailsOf, type FieldErrors } from '@/lib/api-errors';
+import { numberOrUndefined, useFocusFirstInvalid } from '@/lib/forms';
 
 interface StockModalProps {
   material: MaterialDto;
@@ -63,10 +56,12 @@ export function ReceiveStockModal({ material, onClose }: StockModalProps) {
       onClose();
     },
     onError: (error) => {
-      const fields = error instanceof ApiError ? serverFieldErrors(error) : {};
+      const fields = error instanceof ApiError ? apiFieldErrors(error) : {};
       if (Object.keys(fields).length > 0) setErrors(fields);
       else
-        setFormError(describeError(error, 'The delivery could not be recorded. Please try again.'));
+        setFormError(
+          apiErrorMessage(error, {}, 'The delivery could not be recorded. Please try again.'),
+        );
     },
   });
 
@@ -74,7 +69,10 @@ export function ReceiveStockModal({ material, onClose }: StockModalProps) {
     event.preventDefault();
     if (receive.isPending) return;
     setFormError(null);
-    const parsed = receiveStockSchema.safeParse({ quantity: numberFrom(quantity), reference });
+    const parsed = receiveStockSchema.safeParse({
+      quantity: numberOrUndefined(quantity),
+      reference,
+    });
     if (!parsed.success) {
       setErrors(
         issuesToErrors(parsed.error.issues, {
@@ -107,7 +105,7 @@ export function ReceiveStockModal({ material, onClose }: StockModalProps) {
       }
     >
       <form id={formId} ref={formRef} onSubmit={submit} noValidate className="grid gap-4">
-        {formError && <FormBanner>{formError}</FormBanner>}
+        {formError && <Alert>{formError}</Alert>}
         <StockSummary material={material} />
         <Field
           label={`Quantity received (${UNIT_LABELS[material.unit].toLowerCase()})`}
@@ -172,14 +170,16 @@ export function AdjustStockModal({ material, onClose }: StockModalProps) {
         void queryClient.invalidateQueries({ queryKey: qk.materials.all });
         return;
       }
-      const fields = error instanceof ApiError ? serverFieldErrors(error) : {};
+      const fields = error instanceof ApiError ? apiFieldErrors(error) : {};
       if (Object.keys(fields).length > 0) setErrors(fields);
       else
-        setFormError(describeError(error, 'The adjustment could not be saved. Please try again.'));
+        setFormError(
+          apiErrorMessage(error, {}, 'The adjustment could not be saved. Please try again.'),
+        );
     },
   });
 
-  const change = numberFrom(delta);
+  const change = numberOrUndefined(delta);
   const preview =
     change !== undefined && Number.isInteger(change) && change !== 0
       ? material.onHand + change
@@ -222,7 +222,7 @@ export function AdjustStockModal({ material, onClose }: StockModalProps) {
       }
     >
       <form id={formId} ref={formRef} onSubmit={submit} noValidate className="grid gap-4">
-        {formError && <FormBanner>{formError}</FormBanner>}
+        {formError && <Alert>{formError}</Alert>}
         <StockSummary material={material} />
         <Field
           label="Change in stock"

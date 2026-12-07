@@ -103,6 +103,12 @@ export function describeTaskError(error: unknown, context: ErrorContext = 'edit'
         title: 'The board changed',
         description: 'Cards moved while you were dragging. The board has been refreshed.',
       };
+    case 'CONTRACTOR_NOT_ASSIGNED':
+      return {
+        title: 'Cannot give this task to that contractor',
+        description:
+          'The contractor must have an active assignment on this project (Contractors → Assign to project).',
+      };
     case 'ASSIGNEE_NOT_ON_TEAM':
       return {
         title: 'Cannot assign this person',

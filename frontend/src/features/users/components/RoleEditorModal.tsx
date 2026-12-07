@@ -11,11 +11,14 @@ import {
   type UpdateRoleInput,
 } from '@site/shared';
 import { ApiError } from '@/lib/api';
-import { Button, Field, Input, Modal, useToast } from '@/components/ui';
+import { Alert, Button, Field, Input, Modal, useToast } from '@/components/ui';
 import { useCreateRole, useUpdateRole } from '../api';
-import { apiFieldErrors, errorMessage, validateForm, type FieldErrors } from '../form-utils';
-import { FormError } from './FormError';
 import { PermissionMatrix } from './PermissionMatrix';
+import { apiErrorMessage, apiFieldErrors, type FieldErrors } from '@/lib/api-errors';
+import { validateInput } from '@/lib/forms';
+
+/** Words shown in validation messages for each field. */
+const FIELD_LABELS = { name: 'Role name', permissions: 'Permissions' };
 
 interface RoleEditorModalProps {
   open: boolean;
@@ -81,7 +84,7 @@ function RoleEditorDialog({
       setErrors(fromServer);
     } else {
       setFormError(
-        errorMessage(error, {
+        apiErrorMessage(error, {
           ROLE_LOCKED:
             'This role is locked. Organization Admin cannot be edited and built-in roles cannot be renamed.',
         }),
@@ -95,8 +98,8 @@ function RoleEditorDialog({
     if (readOnly) return;
 
     if (!role) {
-      const result = validateForm(createRoleSchema, { name, permissions });
-      if (result.errors) return setErrors(result.errors);
+      const result = validateInput(createRoleSchema, { name, permissions }, FIELD_LABELS);
+      if (!result.ok) return setErrors(result.errors);
       setErrors({});
       create.mutate(result.data, {
         onSuccess: (saved) => {
@@ -112,8 +115,8 @@ function RoleEditorDialog({
     const patch: UpdateRoleInput = {};
     if (!nameLocked && nameChanged) patch.name = name.trim();
     if (permissionsChanged) patch.permissions = permissions;
-    const result = validateForm(updateRoleSchema, patch);
-    if (result.errors) return setErrors(result.errors);
+    const result = validateInput(updateRoleSchema, patch, FIELD_LABELS);
+    if (!result.ok) return setErrors(result.errors);
     setErrors({});
     update.mutate(
       { id: role.id, patch: result.data },
@@ -157,7 +160,7 @@ function RoleEditorDialog({
             </span>
           </div>
         )}
-        {formError && <FormError message={formError} />}
+        {formError && <Alert>{formError}</Alert>}
         <Field
           label="Role name"
           error={errors.name}

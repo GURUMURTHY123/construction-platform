@@ -42,7 +42,7 @@ interface SocketProviderProps {
  * invalidated, so anything missed while offline is replaced by a fresh fetch.
  */
 export function SocketProvider({ children, factory }: SocketProviderProps) {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const queryClient = useQueryClient();
 
   const clientRef = useRef<RealtimeClient | null>(null);
@@ -59,10 +59,11 @@ export function SocketProvider({ children, factory }: SocketProviderProps) {
   }, [client, queryClient]);
 
   useEffect(() => {
-    if (status === 'authenticated') client.connect();
+    if (status === 'authenticated' && user?.organizationId) client.connect();
+    else client.disconnect();
     // Runs on logout (status changes) and on unmount: closes the socket and forgets the rooms.
     return () => client.disconnect();
-  }, [client, status]);
+  }, [client, status, user?.organizationId]);
 
   // A refreshed access token must be used for the next handshake. If the socket is currently
   // down, reconnect right away; if it is up, leave it alone and just update the stored token.

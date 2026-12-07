@@ -1,13 +1,12 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { ProjectDto, ProjectMemberDto } from '@site/shared';
-import { Button, Modal, Skeleton, useToast } from '@/components/ui';
+import { Alert, Button, Modal, Skeleton, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { currentProjectFromConflict, describeError } from '../errors';
 import type { TeamEntry } from '../project-form';
 import { useAssignableUsers } from '../queries';
 import { useProjectCache } from '../use-project-cache';
-import { FormAlert } from './FormAlert';
 import { TeamPicker, type TeamOption } from './TeamPicker';
 
 interface ManageTeamModalProps {
@@ -78,7 +77,7 @@ export function ManageTeamModal({ project, members, onClose }: ManageTeamModalPr
       open
       onClose={close}
       title="Manage team"
-      description="Tick the people who work on this project and choose their role."
+      description="Tick your staff who work on this project and choose their role. Contractors join through Contractors → Assign to project."
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={save.isPending}>
@@ -92,12 +91,12 @@ export function ManageTeamModal({ project, members, onClose }: ManageTeamModalPr
     >
       <form id="manage-team-form" onSubmit={submit} className="flex flex-col gap-4">
         {conflict && (
-          <FormAlert tone="warning">
+          <Alert tone="warning">
             <strong className="font-semibold">Someone else changed this project.</strong> The list
             below now shows the latest team. Review it and save again.
-          </FormAlert>
+          </Alert>
         )}
-        {formError && <FormAlert>{formError}</FormAlert>}
+        {formError && <Alert>{formError}</Alert>}
         {usersQuery.isPending ? (
           <div role="status" aria-label="Loading people" className="flex flex-col gap-2">
             <Skeleton className="h-10 w-full" />
@@ -106,9 +105,9 @@ export function ManageTeamModal({ project, members, onClose }: ManageTeamModalPr
         ) : (
           <>
             {usersQuery.isError && (
-              <FormAlert>
+              <Alert>
                 Could not load the list of people. You can still remove or re-role current members.
-              </FormAlert>
+              </Alert>
             )}
             <TeamPicker
               label="People"

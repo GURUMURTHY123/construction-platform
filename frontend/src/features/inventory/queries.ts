@@ -3,7 +3,6 @@ import type {
   MaterialDto,
   MaterialRequestDto,
   Page,
-  ProjectDto,
   StockMovementDto,
   UserDto,
 } from '@site/shared';
@@ -46,19 +45,6 @@ export function useMaterialOptions(enabled = true) {
     queryFn: ({ signal }) => api.get<Page<MaterialDto>>('/materials', { query, signal }),
     enabled,
   });
-}
-
-/** Projects for filters and pickers, plus an id -> project lookup for table cells. */
-export function useProjectOptions() {
-  const query = { limit: 100 };
-  const result = useQuery({
-    queryKey: qk.projects.list(query),
-    queryFn: ({ signal }) => api.get<Page<ProjectDto>>('/projects', { query, signal }),
-    staleTime: 60_000,
-  });
-  const projects = result.data?.data ?? [];
-  const byId = new Map(projects.map((project) => [project.id, project]));
-  return { ...result, projects, byId };
 }
 
 export interface MovementParams {

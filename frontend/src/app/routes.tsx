@@ -23,7 +23,7 @@ export interface AppRoute {
 
 const ProjectsPage = lazy(() => import('@/features/projects/ProjectsPage'));
 const ProjectDetailPage = lazy(() => import('@/features/projects/ProjectDetailPage'));
-const MyTasksPage = lazy(() => import('@/features/tasks/MyTasksPage'));
+const TasksPage = lazy(() => import('@/features/tasks/TasksPage'));
 const InventoryPage = lazy(() => import('@/features/inventory/InventoryPage'));
 const ApprovalsPage = lazy(() => import('@/features/approvals/ApprovalsPage'));
 const ContractorsPage = lazy(() => import('@/features/contractors/ContractorsPage'));
@@ -34,11 +34,13 @@ const DocumentsPage = lazy(() => import('@/features/documents/DocumentsPage'));
 const UsersPage = lazy(() => import('@/features/users/UsersPage'));
 const OrganizationsPage = lazy(() => import('@/features/organizations/OrganizationsPage'));
 const AuditPage = lazy(() => import('@/features/audit/AuditPage'));
+const PlatformOverviewPage = lazy(() => import('@/features/platform/PlatformOverviewPage'));
+const SearchPage = lazy(() => import('@/features/search/SearchPage'));
 
 export const featureRoutes: AppRoute[] = [
   { path: 'projects', element: <ProjectsPage />, module: 'projects' },
   { path: 'projects/:projectId', element: <ProjectDetailPage />, module: 'projects' },
-  { path: 'tasks', element: <MyTasksPage />, module: 'tasks' },
+  { path: 'tasks', element: <TasksPage />, module: 'tasks' },
   { path: 'inventory', element: <InventoryPage />, module: 'inventory' },
   { path: 'approvals', element: <ApprovalsPage />, module: 'approvals' },
   { path: 'contractors', element: <ContractorsPage />, module: 'contractors' },
@@ -49,4 +51,7 @@ export const featureRoutes: AppRoute[] = [
   { path: 'users', element: <UsersPage />, module: 'users' },
   { path: 'organizations', element: <OrganizationsPage />, module: 'organizations' },
   { path: 'audit', element: <AuditPage />, module: 'audit' },
+  { path: 'platform', element: <PlatformOverviewPage />, module: 'organizations' },
+  // Open to every signed-in user; each result group checks its own permission.
+  { path: 'search', element: <SearchPage /> },
 ];

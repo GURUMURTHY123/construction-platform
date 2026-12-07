@@ -1,5 +1,5 @@
 import type { ApprovalDto, WorkflowDto } from '@site/shared';
-import { IDS } from '@/features/inventory/test-fixtures';
+import { IDS } from '@/test/inventory-fixtures';
 
 export function makeApproval(overrides: Partial<ApprovalDto> = {}): ApprovalDto {
   return {

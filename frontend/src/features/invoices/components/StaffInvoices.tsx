@@ -1,4 +1,5 @@
-import { FileText, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Columns3, FileText, Table2, X } from 'lucide-react';
 import { INVOICE_STATUSES } from '@site/shared';
 import {
   Button,
@@ -10,13 +11,15 @@ import {
   Select,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
-import { projectLabel, useProjectLookup } from '@/features/contractors/api';
-import { useInvalidateOnEvents } from '@/features/contractors/lib/realtime';
-import { readPage, useUrlState } from '@/features/contractors/lib/url-state';
+import { projectLabel, useProjectLookup } from '@/lib/project-lookups';
+import { useInvalidateOnEvents } from '@/features/realtime/hooks';
+import { readPage, useUrlState } from '@/lib/url-state';
 import { qk } from '@/lib/query-keys';
 import { useContractorOptions, useInvoiceList } from '../api';
+import { InvoiceBoard } from './InvoiceBoard';
 import { InvoiceTable } from './InvoiceTable';
 import { StatusChips } from './StatusChips';
+import { cn } from '@/lib/cn';
 
 const PAGE_SIZE = 10;
 const DEFAULT_SORT = 'createdAt:desc';
@@ -34,15 +37,20 @@ export function StaffInvoices() {
   const contractorId = params.get('contractorId') ?? '';
   const sort = params.get('sort') ?? DEFAULT_SORT;
   const page = readPage(params);
+  const view = params.get('view') === 'board' ? 'board' : 'table';
 
-  const list = useInvoiceList({
-    status,
-    projectId: projectId || undefined,
-    contractorId: contractorId || undefined,
-    sort,
-    page,
-    limit: PAGE_SIZE,
-  });
+  const list = useInvoiceList(
+    {
+      status,
+      projectId: projectId || undefined,
+      contractorId: contractorId || undefined,
+      sort,
+      page,
+      limit: PAGE_SIZE,
+      // The board loads its own columns; the table's request is only needed in table view.
+    },
+    view === 'table',
+  );
   useInvalidateOnEvents(['invoice.updated'], [qk.invoices.all, qk.contractors.all, qk.budgets.all]);
 
   const filtersActive = Boolean(status || projectId || contractorId);
@@ -53,10 +61,14 @@ export function StaffInvoices() {
       <PageHeader
         title="Invoices"
         description="Contractor invoices across your projects, from draft to paid."
+        actions={<ViewSwitch view={view} onChange={(next) => update({ view: next })} />}
       />
 
       <div className="mb-4 space-y-3">
-        <StatusChips value={status} onChange={(next) => update({ status: next })} />
+        {/* On the board each status is its own column, so the status chips only apply to the table. */}
+        {view === 'table' && (
+          <StatusChips value={status} onChange={(next) => update({ status: next })} />
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <div className="w-56">
             <Select
@@ -81,7 +93,9 @@ export function StaffInvoices() {
               <option value="">All contractors</option>
               {(contractors.data?.data ?? []).map((contractor) => (
                 <option key={contractor.id} value={contractor.id}>
-                  {contractor.name} ({contractor.company})
+                  {contractor.company
+                    ? `${contractor.name} (${contractor.company})`
+                    : contractor.name}
                 </option>
               ))}
             </Select>
@@ -94,7 +108,13 @@ export function StaffInvoices() {
         </div>
       </div>
 
-      {list.isError && !list.data ? (
+      {view === 'board' ? (
+        <InvoiceBoard
+          projectId={projectId || undefined}
+          contractorId={contractorId || undefined}
+          onShowAll={(next) => update({ view: undefined, status: next })}
+        />
+      ) : list.isError && !list.data ? (
         <Card>
           <ErrorState
             title="Could not load invoices"
@@ -146,5 +166,39 @@ export function StaffInvoices() {
         </div>
       )}
     </>
+  );
+}
+
+/** Table (sortable, paged) or Board (one column per status, with counts and totals). */
+function ViewSwitch({
+  view,
+  onChange,
+}: {
+  view: 'table' | 'board';
+  onChange: (next: 'board' | undefined) => void;
+}) {
+  const option = (value: 'table' | 'board', label: string, icon: ReactNode) => (
+    <button
+      type="button"
+      aria-pressed={view === value}
+      onClick={() => onChange(value === 'board' ? 'board' : undefined)}
+      className={cn(
+        'inline-flex min-h-9 items-center gap-1.5 px-3 text-sm font-medium transition-colors',
+        view === value ? 'bg-brand-soft text-brand-strong' : 'text-ink hover:bg-surface-sunken',
+      )}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+  return (
+    <div
+      role="group"
+      aria-label="Invoice view"
+      className="inline-flex divide-x overflow-hidden rounded-control border border-border-strong bg-surface-raised"
+    >
+      {option('table', 'Table', <Table2 aria-hidden="true" className="size-4" />)}
+      {option('board', 'Board', <Columns3 aria-hidden="true" className="size-4" />)}
+    </div>
   );
 }

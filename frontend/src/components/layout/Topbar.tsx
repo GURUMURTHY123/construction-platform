@@ -1,5 +1,8 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Search } from 'lucide-react';
 import { IconButton, Input } from '@/components/ui';
+import { useAuth } from '@/features/auth/auth-context';
 import { NotificationCenter } from '@/features/notifications';
 import { ConnectionIndicator } from './ConnectionIndicator';
 import { ThemeToggle } from './ThemeToggle';
@@ -14,6 +17,23 @@ interface TopbarProps {
 
 export function Topbar({ onOpenNavigation, navigationOpen = false }: TopbarProps) {
   const title = useTopbarTitle();
+  const { user } = useAuth();
+  const platformUser = user?.organizationId === null;
+  const navigate = useNavigate();
+  const location = useLocation();
+  // On the results page the box starts with the current search, so it can be refined.
+  const searchedFor =
+    location.pathname === '/search' ? (new URLSearchParams(location.search).get('q') ?? '') : '';
+  const [text, setText] = useState(searchedFor);
+  // Follow the URL, so refining the search on the results page also updates this box.
+  useEffect(() => setText(searchedFor), [searchedFor]);
+
+  const submitSearch = (event: FormEvent) => {
+    event.preventDefault();
+    const q = text.trim();
+    if (q) navigate(`/search?q=${encodeURIComponent(q)}`);
+  };
+
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-surface-raised/90 px-4 backdrop-blur sm:px-6">
       <IconButton
@@ -27,19 +47,23 @@ export function Topbar({ onOpenNavigation, navigationOpen = false }: TopbarProps
         {title}
       </p>
 
-      <div className="hidden max-w-md flex-1 md:block">
-        {/* Placeholder: a later feature wires this to global search. */}
-        <Input
-          type="search"
-          aria-label="Search"
-          placeholder="Search projects, tasks, contractors"
-          leading={<Search aria-hidden="true" className="size-4" />}
-        />
-      </div>
+      {/* Search covers organization data, so platform users (the Super Admin) do not get the box. */}
+      {!platformUser && (
+        <form role="search" onSubmit={submitSearch} className="hidden max-w-md flex-1 md:block">
+          <Input
+            type="search"
+            aria-label="Search"
+            placeholder="Search projects, tasks, contractors, materials"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            leading={<Search aria-hidden="true" className="size-4" />}
+          />
+        </form>
+      )}
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <ConnectionIndicator />
-        <NotificationCenter />
+        {!platformUser && <ConnectionIndicator />}
+        {!platformUser && <NotificationCenter />}
         <ThemeToggle />
         <UserMenu />
       </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CommentDto, ProjectMemberDto, TaskDto } from '@site/shared';
 import { useToast } from '@/components/ui';
@@ -75,16 +75,6 @@ export function useTask(taskId: string | null) {
     enabled: Boolean(taskId),
     placeholderData: () => (taskId ? findCachedTask(queryClient, taskId) : undefined),
   });
-}
-
-/** Returns `value` once it has stopped changing for `delayMs` (used for the search box). */
-export function useDebouncedValue<T>(value: T, delayMs = 300): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delayMs);
-    return () => clearTimeout(timer);
-  }, [value, delayMs]);
-  return debounced;
 }
 
 // ---- moving a card

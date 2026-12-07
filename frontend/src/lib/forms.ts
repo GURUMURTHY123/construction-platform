@@ -1,4 +1,8 @@
+import { useEffect, type RefObject } from 'react';
+import type { FieldErrors } from '@/lib/api-errors';
 import { formatNumber } from '@/lib/format';
+
+export type { FieldErrors };
 
 /** The part of a zod issue we read. Declared here so the app does not import zod directly. */
 interface Issue {
@@ -13,8 +17,6 @@ interface SafeParsable<T> {
     input: unknown,
   ): { success: true; data: T } | { success: false; error: { issues: Issue[] } };
 }
-
-export type FieldErrors = Record<string, string>;
 
 export type ValidationResult<T> = { ok: true; data: T } | { ok: false; errors: FieldErrors };
 
@@ -97,4 +99,13 @@ export function numberOrUndefined(text: string): number | undefined {
 export function textOrUndefined(text: string): string | undefined {
   const trimmed = text.trim();
   return trimmed === '' ? undefined : trimmed;
+}
+
+/** After a failed submit, move keyboard focus to the first invalid control so it can be fixed at once. */
+export function useFocusFirstInvalid(formRef: RefObject<HTMLElement | null>, errors: FieldErrors) {
+  const signature = Object.keys(errors).join('|');
+  useEffect(() => {
+    if (!signature) return;
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [formRef, signature, errors]);
 }

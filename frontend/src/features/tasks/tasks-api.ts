@@ -85,6 +85,21 @@ export function createTaskRequest(projectId: string, title: string) {
   return api.post<TaskDto>('/tasks', { projectId, title }, mutationOptions());
 }
 
+/** The full "New task" form. Optional fields left empty are not sent, so the API applies its defaults. */
+export interface NewTaskInput {
+  projectId: string;
+  title: string;
+  description?: string;
+  priority?: TaskPriority;
+  assigneeId?: string;
+  contractorId?: string;
+  dueDate?: string;
+}
+
+export function createFullTaskRequest(input: NewTaskInput) {
+  return api.post<TaskDto>('/tasks', input, mutationOptions());
+}
+
 /** Only the fields that changed are sent: the API rejects unknown fields. */
 export interface TaskPatch {
   title?: string;
@@ -93,6 +108,7 @@ export interface TaskPatch {
   /** ISO date-time, or null to clear. */
   dueDate?: string | null;
   assigneeId?: string | null;
+  contractorId?: string | null;
 }
 
 export function updateTaskRequest(id: string, version: number, patch: TaskPatch) {

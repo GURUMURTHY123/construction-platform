@@ -1,5 +1,5 @@
 import { MaterialRequestsPanel, REQUEST_FILTER_KEYS } from './components/MaterialRequestsPanel';
-import { useLocalListState } from './list-state';
+import { useLocalListState } from '@/lib/url-state';
 
 /**
  * Material requests for one project, for embedding in the project page (Materials tab).

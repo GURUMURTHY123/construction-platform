@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Upload, X } from 'lucide-react';
 import { DOCUMENT_CATEGORIES, DOCUMENT_VISIBILITIES } from '@site/shared';
-import { Button, Card, CardBody, Field, IconButton, PageHeader, Select } from '@/components/ui';
+import {
+  Button,
+  Card,
+  CardBody,
+  Field,
+  IconButton,
+  PageHeader,
+  SearchInput,
+  Select,
+} from '@/components/ui';
 import { usePageTitle } from '@/components/layout/page-title';
 import { useAuth } from '@/features/auth/auth-context';
-import { DebouncedSearch } from './components/DebouncedSearch';
 import { DocumentList } from './components/DocumentList';
 import { UploadDialog } from './components/UploadDialog';
 import { CATEGORY_LABELS, SORT_FIELDS, VISIBILITY_LABELS } from './labels';
@@ -72,7 +80,7 @@ export default function DocumentsPage() {
       <Card className="mb-4">
         <CardBody className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Search">
-            <DebouncedSearch
+            <SearchInput
               placeholder="File name"
               value={params.q}
               onCommit={(q) => update({ q }, { replace: true })}

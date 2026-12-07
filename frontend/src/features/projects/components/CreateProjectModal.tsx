@@ -2,11 +2,11 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { ProjectDto } from '@site/shared';
-import { Button, Modal, useToast } from '@/components/ui';
+import { Alert, Button, Modal, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 import { useAuth } from '@/features/auth/auth-context';
-import { describeError, fieldErrorsFromApi } from '../errors';
+import { describeError } from '../errors';
 import type { FieldErrors } from '../forms';
 import {
   EMPTY_PROJECT_FORM,
@@ -15,9 +15,9 @@ import {
   type TeamEntry,
 } from '../project-form';
 import { useAssignableUsers } from '../queries';
-import { FormAlert } from './FormAlert';
 import { ProjectFields } from './ProjectFields';
 import { TeamPicker } from './TeamPicker';
+import { apiFieldErrors } from '@/lib/api-errors';
 
 /** Mounted only while open, so every opening starts from an empty form. */
 export function CreateProjectModal({ onClose }: { onClose: () => void }) {
@@ -49,7 +49,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
       navigate(`/projects/${project.id}`);
     },
     onError: (error) => {
-      const fromServer = fieldErrorsFromApi(error);
+      const fromServer = apiFieldErrors(error, { fullPath: true });
       setErrors(fromServer);
       setFormError(describeError(error));
       toast.error('Could not create the project', describeError(error));
@@ -93,7 +93,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
       }
     >
       <form id="create-project-form" onSubmit={submit} noValidate className="flex flex-col gap-5">
-        {formError && Object.keys(errors).length === 0 && <FormAlert>{formError}</FormAlert>}
+        {formError && Object.keys(errors).length === 0 && <Alert>{formError}</Alert>}
         <ProjectFields
           values={values}
           errors={errors}

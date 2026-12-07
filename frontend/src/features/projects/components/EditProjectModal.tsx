@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { ProjectDto } from '@site/shared';
-import { Button, Modal, useToast } from '@/components/ui';
+import { Alert, Button, Modal, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { currentProjectFromConflict, describeError, fieldErrorsFromApi } from '../errors';
+import { currentProjectFromConflict, describeError } from '../errors';
 import type { FieldErrors } from '../forms';
 import { formValuesFromProject, validateEdit, type ProjectFormValues } from '../project-form';
 import { useProjectCache } from '../use-project-cache';
-import { FormAlert } from './FormAlert';
 import { ProjectFields } from './ProjectFields';
+import { apiFieldErrors } from '@/lib/api-errors';
 
 interface EditProjectModalProps {
   project: ProjectDto;
@@ -45,7 +45,7 @@ export function EditProjectModal({ project, canEditBudget, onClose }: EditProjec
         setConflict(true);
         return;
       }
-      setErrors(fieldErrorsFromApi(error));
+      setErrors(apiFieldErrors(error, { fullPath: true }));
       setFormError(describeError(error));
       toast.error('Could not save the project', describeError(error));
     },
@@ -88,15 +88,13 @@ export function EditProjectModal({ project, canEditBudget, onClose }: EditProjec
     >
       <form id="edit-project-form" onSubmit={submit} noValidate className="flex flex-col gap-5">
         {conflict && (
-          <FormAlert tone="warning">
+          <Alert tone="warning">
             <strong className="font-semibold">Someone else changed this project.</strong> The form
             now shows their latest version. Review it and save again if you still want to make
             changes.
-          </FormAlert>
+          </Alert>
         )}
-        {formError && !conflict && Object.keys(errors).length === 0 && (
-          <FormAlert>{formError}</FormAlert>
-        )}
+        {formError && !conflict && Object.keys(errors).length === 0 && <Alert>{formError}</Alert>}
         <ProjectFields
           values={values}
           errors={errors}

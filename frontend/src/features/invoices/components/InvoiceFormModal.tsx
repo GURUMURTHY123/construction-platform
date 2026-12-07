@@ -1,19 +1,21 @@
 import { useId, useState, type FormEvent } from 'react';
 import { createInvoiceSchema, roundMoney, updateInvoiceSchema } from '@site/shared';
-import type { AssignmentDto, InvoiceDto } from '@site/shared';
-import { Button, Field, Input, Modal, Select, Textarea, useToast } from '@/components/ui';
-import { projectLabel, useProjectLookup } from '@/features/contractors/api';
-import { InlineAlert } from '@/features/contractors/components/InlineAlert';
-import { apiErrorMessage, conflictCurrent, detailNumber } from '@/features/contractors/lib/errors';
-import {
-  numberOrUndefined,
-  validateInput,
-  type FieldErrors,
-} from '@/features/contractors/lib/validation';
+import type { AssignmentDto, InvoiceDto, Page, TaskDto } from '@site/shared';
+import { Alert, Button, Field, Input, Modal, Select, Textarea, useToast } from '@/components/ui';
+import { projectLabel, useProjectLookup } from '@/lib/project-lookups';
+import { apiErrorMessage, conflictCurrent, detailNumber } from '@/lib/api-errors';
+import { numberOrUndefined, validateInput, type FieldErrors } from '@/lib/forms';
 import { formatCurrency } from '@/lib/format';
 import { useCreateInvoice, useMyActiveAssignments, useUpdateInvoice } from '../api';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 
-const LABELS = { assignmentId: 'Assignment', amount: 'Amount', description: 'Description' };
+const LABELS = {
+  assignmentId: 'Assignment',
+  taskId: 'Task',
+  amount: 'Amount',
+  description: 'Description',
+};
 
 interface InvoiceFormModalProps {
   /** Omit to raise a new invoice; pass a DRAFT or REJECTED invoice to edit or revise it. */
@@ -47,12 +49,25 @@ export function InvoiceFormModal({ invoice, onClose }: InvoiceFormModalProps) {
   const [assignmentId, setAssignmentId] = useState(invoice?.assignmentId ?? '');
   const [amount, setAmount] = useState(invoice ? String(invoice.amount) : '');
   const [description, setDescription] = useState(invoice?.description ?? '');
+  const [taskId, setTaskId] = useState(invoice?.taskId ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<InvoiceDto | null>(null);
   const pending = create.isPending || update.isPending;
 
   const assignment = assignments.find((candidate) => candidate.id === assignmentId);
+  // The tasks this invoice may bill for: the contractor's own tasks (the API returns only those)
+  // in the assignment's project. Kept apart from the board's task caches, which hold plain lists.
+  const taskProjectId = invoice?.projectId ?? assignment?.projectId;
+  const taskOptions = useQuery({
+    queryKey: ['invoice-task-options', taskProjectId] as const,
+    queryFn: ({ signal }) =>
+      api.get<Page<TaskDto>>('/tasks', {
+        query: { projectId: taskProjectId, limit: 100, sort: 'title:asc' },
+        signal,
+      }),
+    enabled: Boolean(taskProjectId),
+  });
   const available = assignment ? availableCost(assignment, base) : undefined;
   const assignmentText = (candidate: AssignmentDto) =>
     `${projectLabel(byId.get(candidate.projectId))}: ${candidate.scope} (${formatCurrency(candidate.remainingCost)} left)`;
@@ -82,6 +97,7 @@ export function InvoiceFormModal({ invoice, onClose }: InvoiceFormModalProps) {
             : 'This invoice would exceed the agreed cost of the assignment.';
         },
         ASSIGNMENT_CLOSED: 'This assignment is closed, so invoices can no longer be raised on it.',
+        TASK_NOT_IN_ASSIGNMENT: 'Choose one of your own tasks in this project.',
         INVOICE_LOCKED:
           'This invoice can no longer be edited because it has already been submitted or processed.',
       }),
@@ -96,12 +112,23 @@ export function InvoiceFormModal({ invoice, onClose }: InvoiceFormModalProps) {
     const result = base
       ? validateInput(
           updateInvoiceSchema,
-          { version: base.version, amount: parsedAmount, description },
+          {
+            version: base.version,
+            amount: parsedAmount,
+            description,
+            // Only send the link when it changed: null unlinks, an id links.
+            ...((taskId || null) !== (base.taskId ?? null) && { taskId: taskId || null }),
+          },
           LABELS,
         )
       : validateInput(
           createInvoiceSchema,
-          { assignmentId: assignmentId || undefined, amount: parsedAmount, description },
+          {
+            assignmentId: assignmentId || undefined,
+            taskId: taskId || undefined,
+            amount: parsedAmount,
+            description,
+          },
           LABELS,
         );
     const fieldErrors: FieldErrors = result.ok ? {} : { ...result.errors };
@@ -169,7 +196,7 @@ export function InvoiceFormModal({ invoice, onClose }: InvoiceFormModalProps) {
     >
       <form id={formId} onSubmit={onSubmit} noValidate className="space-y-4">
         {conflict && (
-          <InlineAlert
+          <Alert
             tone="warning"
             title="This invoice changed while you were editing"
             action={
@@ -179,9 +206,9 @@ export function InvoiceFormModal({ invoice, onClose }: InvoiceFormModalProps) {
             }
           >
             Your edits have not been saved. Load the latest values and apply them again.
-          </InlineAlert>
+          </Alert>
         )}
-        {serverError && <InlineAlert>{serverError}</InlineAlert>}
+        {serverError && <Alert>{serverError}</Alert>}
 
         {editing ? (
           <div>
@@ -194,7 +221,10 @@ export function InvoiceFormModal({ invoice, onClose }: InvoiceFormModalProps) {
           <Field label="Assignment" required error={errors.assignmentId}>
             <Select
               value={assignmentId}
-              onChange={(e) => setAssignmentId(e.target.value)}
+              onChange={(e) => {
+                setAssignmentId(e.target.value);
+                setTaskId('');
+              }}
               disabled={assignmentsQuery.isLoading}
             >
               <option value="">
@@ -209,9 +239,26 @@ export function InvoiceFormModal({ invoice, onClose }: InvoiceFormModalProps) {
           </Field>
         )}
         {!editing && !assignmentsQuery.isLoading && assignments.length === 0 && (
-          <InlineAlert tone="info">
+          <Alert tone="info">
             You have no active assignments, so there is nothing to invoice yet.
-          </InlineAlert>
+          </Alert>
+        )}
+
+        {taskProjectId && (
+          <Field
+            label="For task"
+            error={errors.taskId}
+            hint="Optional: the task this invoice bills for."
+          >
+            <Select value={taskId} onChange={(e) => setTaskId(e.target.value)}>
+              <option value="">No specific task</option>
+              {(taskOptions.data?.data ?? []).map((task) => (
+                <option key={task.id} value={task.id}>
+                  {task.title}
+                </option>
+              ))}
+            </Select>
+          </Field>
         )}
 
         <Field

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import type { InvoiceStatus } from '@site/shared';
 import { Card, EmptyState, ErrorState, Pagination } from '@/components/ui';
-import { useInvalidateOnEvents } from '@/features/contractors/lib/realtime';
+import { useInvalidateOnEvents } from '@/features/realtime/hooks';
 import { qk } from '@/lib/query-keys';
 import { useInvoiceList } from '../api';
 import { InvoiceTable } from './InvoiceTable';

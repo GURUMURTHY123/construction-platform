@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import { Search, X } from 'lucide-react';
 import { TASK_PRIORITIES, type ProjectMemberDto } from '@site/shared';
 import { Button, Input, Select } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { PRIORITY_LABELS } from './constants';
 import { isTaskPriority } from './board-logic';
+import { TASK_PRIORITY_LABELS } from '@/lib/task-labels';
 
 interface BoardFiltersProps {
   /** What is typed in the search box (the URL only changes after the debounce). */
@@ -19,6 +20,8 @@ interface BoardFiltersProps {
   searching: boolean;
   onChange: (patch: { assignee?: string; priority?: string; mine?: boolean }) => void;
   onClear: () => void;
+  /** Buttons at the end of the bar, such as "New task". */
+  actions?: ReactNode;
 }
 
 /** The filter bar above the board. Its values live in the URL, so a filtered board can be shared. */
@@ -33,6 +36,7 @@ export function BoardFilters({
   searching,
   onChange,
   onClear,
+  actions,
 }: BoardFiltersProps) {
   const active = Boolean(search || assignee || priority || mine);
   return (
@@ -85,7 +89,7 @@ export function BoardFilters({
           <option value="">All priorities</option>
           {TASK_PRIORITIES.map((value) => (
             <option key={value} value={value}>
-              {PRIORITY_LABELS[value]}
+              {TASK_PRIORITY_LABELS[value]}
             </option>
           ))}
         </Select>
@@ -119,6 +123,7 @@ export function BoardFilters({
       <span role="status" aria-live="polite" className="sr-only">
         {searching ? 'Searching' : ''}
       </span>
+      {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
     </div>
   );
 }

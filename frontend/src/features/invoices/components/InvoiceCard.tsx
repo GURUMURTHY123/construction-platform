@@ -1,7 +1,6 @@
 import { Pencil, Send, Trash2, Undo2 } from 'lucide-react';
 import type { InvoiceDto } from '@site/shared';
-import { Button, Card } from '@/components/ui';
-import { InlineAlert } from '@/features/contractors/components/InlineAlert';
+import { Alert, Button, Card } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { InvoiceStatusBadge } from './InvoiceStatusBadge';
 import { InvoiceStepper } from './InvoiceStepper';
@@ -36,7 +35,10 @@ export function InvoiceCard({
             <h3 className="font-semibold text-ink">{invoice.number}</h3>
             <InvoiceStatusBadge status={status} />
           </div>
-          <p className="mt-1 text-sm text-ink-muted">{projectName}</p>
+          <p className="mt-1 text-sm text-ink-muted">
+            {projectName}
+            {invoice.taskTitle && <> · For task: {invoice.taskTitle}</>}
+          </p>
         </div>
         <p className="text-xl font-semibold text-ink tabular-nums">
           {formatCurrency(invoice.amount)}
@@ -46,9 +48,9 @@ export function InvoiceCard({
       <p className="text-sm whitespace-pre-line text-ink">{invoice.description}</p>
 
       {status === 'REJECTED' && (
-        <InlineAlert title="This invoice was rejected">
+        <Alert title="This invoice was rejected">
           {invoice.rejectionReason || 'No reason was given.'}
-        </InlineAlert>
+        </Alert>
       )}
 
       <InvoiceStepper status={status} />

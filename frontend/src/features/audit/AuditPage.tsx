@@ -21,8 +21,8 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@/components/ui';
-import { useUserOptions } from '@/features/users/api';
-import { useUrlParams } from '@/features/users/use-url-params';
+import { useUserOptions } from '@/features/users';
+import { useUrlState } from '@/lib/url-state';
 import { useAuditLogs, useProjectOptions } from './api';
 import { AUDIT_COLUMN_COUNT, AuditRow } from './components/AuditRow';
 import { AUDIT_ACTIONS, RESOURCE_TYPES, actionLabel, resourceLabel } from './labels';
@@ -40,7 +40,7 @@ const endOfDay = (date: string) =>
 export default function AuditPage() {
   usePageTitle('Audit log');
   const { can } = useAuth();
-  const url = useUrlParams();
+  const url = useUrlState();
 
   const filters = {
     type: url.get('type'),
@@ -69,7 +69,7 @@ export default function AuditPage() {
   const users = useUserOptions(canPickActor);
   const projects = useProjectOptions(canPickProject);
 
-  const clear = () => url.set(Object.fromEntries(FILTER_KEYS.map((key) => [key, null])));
+  const clear = () => url.update(Object.fromEntries(FILTER_KEYS.map((key) => [key, null])));
   const rows = logs.data?.data ?? [];
 
   return (
@@ -89,7 +89,7 @@ export default function AuditPage() {
             <Field label="Record type">
               <Select
                 value={filters.type}
-                onChange={(event) => url.set({ type: event.target.value })}
+                onChange={(event) => url.update({ type: event.target.value })}
               >
                 <option value="">All types</option>
                 {RESOURCE_TYPES.map((type) => (
@@ -102,7 +102,7 @@ export default function AuditPage() {
             <Field label="Action">
               <Select
                 value={filters.action}
-                onChange={(event) => url.set({ action: event.target.value })}
+                onChange={(event) => url.update({ action: event.target.value })}
               >
                 <option value="">All actions</option>
                 {AUDIT_ACTIONS.map((action) => (
@@ -116,7 +116,7 @@ export default function AuditPage() {
               <Field label="Person">
                 <Select
                   value={filters.actor}
-                  onChange={(event) => url.set({ actor: event.target.value })}
+                  onChange={(event) => url.update({ actor: event.target.value })}
                 >
                   <option value="">Anyone</option>
                   {users.data?.data.map((person) => (
@@ -131,7 +131,7 @@ export default function AuditPage() {
               <Field label="Project">
                 <Select
                   value={filters.project}
-                  onChange={(event) => url.set({ project: event.target.value })}
+                  onChange={(event) => url.update({ project: event.target.value })}
                 >
                   <option value="">All projects</option>
                   {projects.data?.data.map((project) => (
@@ -147,7 +147,7 @@ export default function AuditPage() {
                 type="date"
                 value={filters.from}
                 max={filters.to || undefined}
-                onChange={(event) => url.set({ from: event.target.value })}
+                onChange={(event) => url.update({ from: event.target.value })}
               />
             </Field>
             <Field
@@ -158,7 +158,7 @@ export default function AuditPage() {
                 type="date"
                 value={filters.to}
                 min={filters.from || undefined}
-                onChange={(event) => url.set({ to: event.target.value })}
+                onChange={(event) => url.update({ to: event.target.value })}
               />
             </Field>
           </form>
@@ -240,7 +240,7 @@ export default function AuditPage() {
               total={logs.data.total}
               itemLabel="entries"
               disabled={logs.isPlaceholderData}
-              onPageChange={(page) => url.set({ page: String(page) }, { push: true })}
+              onPageChange={(page) => url.update({ page: String(page) }, { push: true })}
             />
           )}
         </div>

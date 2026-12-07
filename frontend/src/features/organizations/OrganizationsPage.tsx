@@ -23,14 +23,14 @@ import {
 } from '@/components/ui';
 import { usePageTitle } from '@/components/layout/page-title';
 import { useAuth } from '@/features/auth/auth-context';
-import { errorMessage } from '@/features/users/form-utils';
-import { useUrlParams } from '@/features/users/use-url-params';
+import { useUrlState } from '@/lib/url-state';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useOrganizationCount, useOrganizations, useSetOrganizationStatus } from './api';
 import { CreateOrganizationModal } from './components/CreateOrganizationModal';
+import { apiErrorMessage } from '@/lib/api-errors';
 
 const PAGE_SIZE = 10;
-const COLUMN_COUNT = 5;
+const COLUMN_COUNT = 6;
 
 const STATUS_LABELS: Record<OrganizationStatus, string> = {
   ACTIVE: 'Active',
@@ -41,7 +41,7 @@ export default function OrganizationsPage() {
   usePageTitle('Organizations');
   const { can } = useAuth();
   const toast = useToast();
-  const url = useUrlParams();
+  const url = useUrlState();
   const canManage = can('organizations', 'FULL');
 
   const status = ORGANIZATION_STATUSES.find((item) => item === url.get('status')) ?? '';
@@ -75,7 +75,7 @@ export default function OrganizationsPage() {
           setPending(null);
         },
         onError: (error) => {
-          toast.error('Could not change the status', errorMessage(error));
+          toast.error('Could not change the status', apiErrorMessage(error));
           setPending(null);
         },
       },
@@ -122,7 +122,7 @@ export default function OrganizationsPage() {
           <Select
             aria-label="Filter by status"
             value={status}
-            onChange={(event) => url.set({ status: event.target.value })}
+            onChange={(event) => url.update({ status: event.target.value })}
           >
             <option value="">All statuses</option>
             {ORGANIZATION_STATUSES.map((item) => (
@@ -133,7 +133,7 @@ export default function OrganizationsPage() {
           </Select>
         </div>
         {status && (
-          <Button variant="ghost" onClick={() => url.set({ status: null })}>
+          <Button variant="ghost" onClick={() => url.update({ status: null })}>
             Clear filter
           </Button>
         )}
@@ -156,6 +156,7 @@ export default function OrganizationsPage() {
                 <TableRow className="hover:bg-transparent">
                   <TableHeaderCell>Name</TableHeaderCell>
                   <TableHeaderCell>Slug</TableHeaderCell>
+                  <TableHeaderCell>Headquarters</TableHeaderCell>
                   <TableHeaderCell>Status</TableHeaderCell>
                   <TableHeaderCell>Created</TableHeaderCell>
                   <TableHeaderCell>
@@ -206,11 +207,37 @@ export default function OrganizationsPage() {
                 ) : (
                   rows.map((organization) => (
                     <TableRow key={organization.id}>
-                      <TableCell className="font-medium">{organization.name}</TableCell>
+                      <TableCell>
+                        <p className="font-medium">{organization.name}</p>
+                        {organization.industry && (
+                          <p className="text-xs text-ink-muted">{organization.industry}</p>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <code className="rounded-control bg-surface-sunken px-1.5 py-0.5 text-xs text-ink-muted">
                           {organization.slug}
                         </code>
+                      </TableCell>
+                      <TableCell>
+                        {organization.headquarters ? (
+                          <>
+                            <p>
+                              {[organization.headquarters, organization.country]
+                                .filter(Boolean)
+                                .join(', ')}
+                            </p>
+                            {organization.address && (
+                              <p
+                                className="max-w-64 truncate text-xs text-ink-muted"
+                                title={organization.address}
+                              >
+                                {organization.address}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-ink-muted">—</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <Badge tone={organization.status === 'ACTIVE' ? 'success' : 'warning'}>
@@ -245,7 +272,7 @@ export default function OrganizationsPage() {
               total={organizations.data.total}
               itemLabel="organizations"
               disabled={organizations.isPlaceholderData}
-              onPageChange={(page) => url.set({ page: String(page) }, { push: true })}
+              onPageChange={(page) => url.update({ page: String(page) }, { push: true })}
             />
           )}
         </div>

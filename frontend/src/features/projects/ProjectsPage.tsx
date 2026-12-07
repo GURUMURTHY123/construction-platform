@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, FolderPlus, Plus, Search, X } from 'lucide-react';
+import { FolderPlus, MapPin, Plus, Search, X } from 'lucide-react';
 import { PROJECT_STATUSES } from '@site/shared';
 import {
   Button,
@@ -9,9 +9,9 @@ import {
   EmptyState,
   ErrorState,
   Field,
-  IconButton,
   PageHeader,
   Pagination,
+  SearchInput,
   Select,
   Skeleton,
 } from '@/components/ui';
@@ -21,15 +21,15 @@ import { useSocketEvent } from '@/features/realtime/SocketProvider';
 import { useMediaQuery } from '@/lib/hooks';
 import { qk } from '@/lib/query-keys';
 import { CreateProjectModal } from './components/CreateProjectModal';
-import { DebouncedInput } from './components/DebouncedInput';
 import { ProjectsList } from './components/ProjectsList';
 import { useProjectList } from './queries';
 import { PROJECT_STATUS_LABELS } from './status';
 import {
   PAGE_SIZE,
-  SORT_FIELDS,
+  SORT_OPTIONS,
   sortParam,
   useProjectListParams,
+  type SortDirection,
   type SortField,
 } from './use-project-list-params';
 
@@ -80,14 +80,14 @@ export default function ProjectsPage() {
       />
 
       <Card className="mb-4">
-        <CardBody className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        {/* Every control is a 40px field with a label above it, so they line up on one row on wide
+            screens, two by two on tablets and one per row on phones. */}
+        <CardBody className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
           <Field label="Search">
-            <DebouncedInput
-              type="search"
+            <SearchInput
               placeholder="Name, description or city"
               value={params.q}
               onCommit={(q) => update({ q }, { replace: true })}
-              leading={<Search className="size-4" />}
             />
           </Field>
           <Field label="Status">
@@ -103,44 +103,38 @@ export default function ProjectsPage() {
               ))}
             </Select>
           </Field>
-          <Field label="City" hint="Exact match">
-            <DebouncedInput
+          <Field label="City">
+            <SearchInput
+              type="text"
+              leading={<MapPin className="size-4" aria-hidden="true" />}
               placeholder="e.g. Pune"
               value={params.city}
               onCommit={(city) => update({ city }, { replace: true })}
             />
           </Field>
-          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-            <Field label="Sort by" className="min-w-0 flex-1">
-              <Select
-                value={params.sortField}
-                onChange={(event) => update({ sortField: event.target.value as SortField })}
-              >
-                {SORT_FIELDS.map((field) => (
-                  <option key={field.value} value={field.value}>
-                    {field.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <IconButton
-              variant="secondary"
-              className="mb-px size-10"
-              aria-label={`Sorted ${params.sortDirection === 'asc' ? 'ascending' : 'descending'}. Switch to ${params.sortDirection === 'asc' ? 'descending' : 'ascending'}`}
-              icon={
-                params.sortDirection === 'asc' ? (
-                  <ArrowUp className="size-4" />
-                ) : (
-                  <ArrowDown className="size-4" />
-                )
-              }
-              onClick={() =>
-                update({ sortDirection: params.sortDirection === 'asc' ? 'desc' : 'asc' })
-              }
-            />
-          </div>
+          <Field label="Sort by">
+            <Select
+              value={sortParam(params)}
+              onChange={(event) => {
+                const [sortField, sortDirection] = event.target.value.split(':') as [
+                  SortField,
+                  SortDirection,
+                ];
+                update({ sortField, sortDirection });
+              }}
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option
+                  key={`${option.field}:${option.direction}`}
+                  value={`${option.field}:${option.direction}`}
+                >
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
           {hasFilters && (
-            <div className="sm:col-span-2 lg:col-span-4">
+            <div className="sm:col-span-2 xl:col-span-4">
               <Button
                 variant="ghost"
                 size="sm"

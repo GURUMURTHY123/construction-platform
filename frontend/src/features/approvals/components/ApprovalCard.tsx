@@ -4,16 +4,16 @@ import { Check, ChevronDown, X } from 'lucide-react';
 import type { ApprovalDto } from '@site/shared';
 import { Avatar, Badge, Button, Card, CardBody, useToast } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
-import { useProjectOptions } from '@/features/inventory/queries';
+import { useProjectLookup } from '@/lib/project-lookups';
 import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatCurrency, formatRelative, plural } from '@/lib/format';
 import { qk } from '@/lib/query-keys';
-import { describeError } from '@/features/inventory/form-utils';
 import { APPROVAL_STATUS_LABELS, APPROVAL_TYPE_LABELS } from '../labels';
 import { DecisionDialog } from './DecisionDialog';
 import { HistoryTimeline } from './HistoryTimeline';
 import { StageStepper } from './StageStepper';
+import { apiErrorMessage } from '@/lib/api-errors';
 
 export interface ApprovalCardProps {
   /** The approval to show. */
@@ -41,7 +41,7 @@ export function ApprovalCard({ approval, onDecided, highlighted = false }: Appro
   const { user, can } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const projects = useProjectOptions();
+  const projects = useProjectLookup();
   const historyId = useId();
   const articleRef = useRef<HTMLElement>(null);
 
@@ -121,7 +121,9 @@ export function ApprovalCard({ approval, onDecided, highlighted = false }: Appro
           return;
         }
       }
-      setServerError(describeError(error, 'The decision could not be saved. Please try again.'));
+      setServerError(
+        apiErrorMessage(error, {}, 'The decision could not be saved. Please try again.'),
+      );
     },
   });
 

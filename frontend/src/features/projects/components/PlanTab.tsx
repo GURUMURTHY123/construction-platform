@@ -21,6 +21,7 @@ import { useProjectCache } from '../use-project-cache';
 import { MilestoneFormModal } from './MilestoneFormModal';
 import { PhaseCard } from './PhaseCard';
 import { PhaseFormModal } from './PhaseFormModal';
+import { GanttView } from './GanttView';
 
 type PhaseDialog = { phase?: PhaseDto } | null;
 type MilestoneDialog = { milestone?: MilestoneDto; phaseId?: string } | null;
@@ -175,6 +176,7 @@ export function PlanTab({ project }: { project: ProjectDto }) {
               </Button>
             )}
           </div>
+          <GanttView phases={phases} milestonesByPhase={milestonesByPhase} />
           <ol className="flex flex-col gap-4">
             {phases.map((phase, index) => (
               <li key={phase.id}>

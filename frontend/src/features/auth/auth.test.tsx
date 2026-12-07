@@ -15,7 +15,7 @@ import {
 } from '@/test/utils';
 import { AuthProvider } from './AuthProvider';
 import { Can, RequireAuth, RequirePermission } from './guards';
-import LoginPage from './LoginPage';
+import LoginPage, { postLoginRedirect } from './LoginPage';
 import { useAuth } from './auth-context';
 
 const STORED_REFRESH_TOKEN = 'r'.repeat(30);
@@ -144,6 +144,25 @@ describe('session restore', () => {
       refreshToken: 'rotated-refresh-token-value',
     });
     expect(tokenStore.getRefreshToken()).toBeNull();
+  });
+});
+
+describe('post-login redirect', () => {
+  it('routes organization users away from organizations/platform routes', () => {
+    expect(postLoginRedirect(makeUser('ORG_ADMIN'), { pathname: '/organizations' })).toBe('/');
+    expect(postLoginRedirect(makeUser('ORG_ADMIN'), { pathname: '/platform' })).toBe('/');
+  });
+
+  it('routes super admins to requested platform pages', () => {
+    expect(postLoginRedirect(makeUser('SUPER_ADMIN'), { pathname: '/organizations' })).toBe(
+      '/organizations',
+    );
+  });
+
+  it('preserves valid organization routes', () => {
+    expect(
+      postLoginRedirect(makeUser('ORG_ADMIN'), { pathname: '/projects', search: '?status=ACTIVE' }),
+    ).toBe('/projects?status=ACTIVE');
   });
 });
 

@@ -21,9 +21,9 @@ import { ApiError } from '@/lib/api';
 import { useAuth } from '@/features/auth/auth-context';
 import { plural } from '@/lib/format';
 import { countUsersWithRole, useDeleteRole, useRoles } from '../api';
-import { errorMessage } from '../form-utils';
 import { summarizePermissions } from '../permission-labels';
 import { RoleEditorModal } from './RoleEditorModal';
+import { apiErrorMessage } from '@/lib/api-errors';
 
 export function RolesTab() {
   const { can } = useAuth();
@@ -62,7 +62,9 @@ export function RolesTab() {
           );
           return;
         }
-        setDeleteError(errorMessage(error, { ROLE_LOCKED: 'Built-in roles cannot be deleted.' }));
+        setDeleteError(
+          apiErrorMessage(error, { ROLE_LOCKED: 'Built-in roles cannot be deleted.' }),
+        );
       },
     });
   };

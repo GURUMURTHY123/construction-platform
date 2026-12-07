@@ -4,8 +4,10 @@ import type {
   CreateUserInput,
   Page,
   RoleDto,
+  SetupLinkDto,
   UpdateRoleInput,
   UpdateUserInput,
+  UserCreatedDto,
   UserDto,
 } from '@site/shared';
 import { api } from '@/lib/api';
@@ -53,8 +55,19 @@ export function useRoles(enabled = true) {
 export function useCreateUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateUserInput) => api.post<UserDto>('/users', input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.users.all }),
+    mutationFn: (input: CreateUserInput) => api.post<UserCreatedDto>('/users', input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.users.all });
+      // A Contractor-role user also creates a contractor profile.
+      void queryClient.invalidateQueries({ queryKey: qk.contractors.all });
+    },
+  });
+}
+
+/** A fresh one-time setup link for a user (the earlier one stops working). */
+export function useNewSetupLink() {
+  return useMutation({
+    mutationFn: (userId: string) => api.post<SetupLinkDto>(`/users/${userId}/setup-link`),
   });
 }
 

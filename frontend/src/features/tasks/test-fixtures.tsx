@@ -24,6 +24,7 @@ export function makeTask(overrides: Partial<TaskDto> = {}): TaskDto {
     contractorId: null,
     dependsOn: [],
     blockedBy: [],
+    clockedInUserIds: [],
     completedAt: null,
     version: 1,
     createdAt: '2026-11-01T09:00:00.000Z',

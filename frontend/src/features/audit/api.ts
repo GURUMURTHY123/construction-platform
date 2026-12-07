@@ -1,7 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { AuditLogDto, Page, ProjectDto } from '@site/shared';
+import type { AuditLogDto, Page } from '@site/shared';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
+import { projectLookupQuery } from '@/lib/project-lookups';
 
 export interface AuditQueryParams {
   page?: number;
@@ -27,11 +28,7 @@ export function useAuditLogs(params: AuditQueryParams) {
 /** Projects for the filter dropdown. Needs `projects` access, so callers pass `enabled`. */
 export function useProjectOptions(enabled: boolean) {
   return useQuery({
-    // The extra `purpose` keeps this entry apart from any full project list in the cache.
-    queryKey: qk.projects.list({ limit: 100, purpose: 'audit-filter' }),
-    queryFn: ({ signal }) =>
-      api.get<Page<ProjectDto>>('/projects', { query: { limit: 100 }, signal }),
+    ...projectLookupQuery(),
     enabled,
-    staleTime: 60_000,
   });
 }

@@ -18,8 +18,7 @@ import {
   TableRow,
 } from '@/components/ui';
 import { useMediaQuery } from '@/lib/hooks';
-import { formatDate } from '@/lib/format';
-import { formatBytes } from '../file-utils';
+import { formatBytes, formatDate } from '@/lib/format';
 import { CATEGORY_LABELS, CATEGORY_TONES, VISIBILITY_LABELS, VISIBILITY_TONES } from '../labels';
 import { DocumentActions } from './DocumentActions';
 import { DocumentIcon } from './DocumentIcon';

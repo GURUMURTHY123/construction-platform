@@ -3,7 +3,7 @@ import { usePageTitle } from '@/components/layout/page-title';
 import { useSearchParams } from 'react-router-dom';
 import { MaterialRequestsPanel, REQUEST_FILTER_KEYS } from './components/MaterialRequestsPanel';
 import { MaterialsTab } from './components/MaterialsTab';
-import { useUrlListState } from './list-state';
+import { useUrlListState } from '@/lib/url-state';
 
 const TABS = ['materials', 'requests'] as const;
 type TabId = (typeof TABS)[number];

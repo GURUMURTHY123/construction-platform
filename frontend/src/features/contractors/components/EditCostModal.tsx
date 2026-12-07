@@ -1,12 +1,11 @@
 import { useId, useState, type FormEvent } from 'react';
 import { updateAssignmentSchema } from '@site/shared';
 import type { AssignmentDto } from '@site/shared';
-import { Button, Field, Input, Modal, useToast } from '@/components/ui';
+import { Alert, Button, Field, Input, Modal, useToast } from '@/components/ui';
 import { formatCurrency } from '@/lib/format';
 import { useUpdateAssignment } from '../api';
-import { apiErrorMessage, detailNumber } from '../lib/errors';
-import { numberOrUndefined, validateInput, type FieldErrors } from '../lib/validation';
-import { InlineAlert } from './InlineAlert';
+import { apiErrorMessage, detailNumber } from '@/lib/api-errors';
+import { numberOrUndefined, validateInput, type FieldErrors } from '@/lib/forms';
 
 interface EditCostModalProps {
   assignment: AssignmentDto;
@@ -76,7 +75,7 @@ export function EditCostModal({ assignment, onClose }: EditCostModalProps) {
       }
     >
       <form id={formId} onSubmit={onSubmit} noValidate className="space-y-4">
-        {serverError && <InlineAlert>{serverError}</InlineAlert>}
+        {serverError && <Alert>{serverError}</Alert>}
         <Field
           label="Agreed cost"
           required

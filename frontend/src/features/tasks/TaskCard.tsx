@@ -1,17 +1,17 @@
 import type { KeyboardEvent } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { CalendarDays, Link2, Lock, UserRound } from 'lucide-react';
+import { CalendarDays, HardHat, Link2, Lock, UserRound } from 'lucide-react';
 import type { TaskDto } from '@site/shared';
 import { Avatar, Badge, Tooltip } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
-import { PRIORITY_LABELS, PRIORITY_TONES } from './constants';
 import { formatDueDate, isOverdue } from './task-utils';
+import { TASK_PRIORITY_LABELS, TASK_PRIORITY_TONES } from '@/lib/task-labels';
 
 /** The spoken summary of a card. A role="button" hides its children from screen readers, so it all goes here. */
 export function describeCard(task: TaskDto, assigneeName?: string): string {
-  const parts = [`${task.title}.`, `${PRIORITY_LABELS[task.priority]} priority.`];
+  const parts = [`${task.title}.`, `${TASK_PRIORITY_LABELS[task.priority]} priority.`];
   if (task.dueDate) {
     parts.push(`${isOverdue(task) ? 'Overdue, due' : 'Due'} ${formatDueDate(task.dueDate)}.`);
   }
@@ -25,16 +25,27 @@ export function describeCard(task: TaskDto, assigneeName?: string): string {
 interface CardContentProps {
   task: TaskDto;
   assigneeName?: string;
+  /** Shown on the all-projects board, where cards from different projects share a column. */
+  projectCode?: string;
+  /** The contractor company doing the work, when the task has one. */
+  contractorName?: string;
 }
 
 /** The visual part of a card. Shared by the card on the board and the one that follows the pointer. */
-export function TaskCardContent({ task, assigneeName }: CardContentProps) {
+export function TaskCardContent({
+  task,
+  assigneeName,
+  projectCode,
+  contractorName,
+}: CardContentProps) {
   const overdue = isOverdue(task);
   const blockedCount = task.blockedBy.length;
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-2">
-        <Badge tone={PRIORITY_TONES[task.priority]}>{PRIORITY_LABELS[task.priority]}</Badge>
+        <Badge tone={TASK_PRIORITY_TONES[task.priority]}>
+          {TASK_PRIORITY_LABELS[task.priority]}
+        </Badge>
         <div className="flex items-center gap-2 text-xs text-ink-muted">
           {task.dependsOn.length > 0 && (
             <span
@@ -55,9 +66,18 @@ export function TaskCardContent({ task, assigneeName }: CardContentProps) {
         </div>
       </div>
 
-      <p className="line-clamp-3 text-sm leading-snug font-medium break-words text-ink">
-        {task.title}
-      </p>
+      <div>
+        {projectCode && <p className="font-mono text-[11px] text-ink-muted">{projectCode}</p>}
+        <p className="line-clamp-3 text-sm leading-snug font-medium break-words text-ink">
+          {task.title}
+        </p>
+        {contractorName && (
+          <p className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
+            <HardHat aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className="truncate">{contractorName}</span>
+          </p>
+        )}
+      </div>
 
       <div className="flex min-h-7 items-center justify-between gap-2">
         {task.dueDate ? (
@@ -73,6 +93,16 @@ export function TaskCardContent({ task, assigneeName }: CardContentProps) {
           )
         ) : (
           <span />
+        )}
+        {/* Someone is clocked in on this task right now. */}
+        {task.clockedInUserIds.length > 0 && (
+          <span
+            className="ml-auto inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success-ink"
+            title={`${task.clockedInUserIds.length} clocked in`}
+          >
+            <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-success" />
+            On site{task.clockedInUserIds.length > 1 ? ` · ${task.clockedInUserIds.length}` : ''}
+          </span>
         )}
         {assigneeName ? (
           <span title={assigneeName}>
@@ -103,7 +133,15 @@ interface TaskCardProps extends CardContentProps {
 }
 
 /** A draggable card. Click or Enter opens the drawer; Space picks it up for keyboard dragging. */
-export function TaskCard({ task, assigneeName, canDrag, flashing, onOpen }: TaskCardProps) {
+export function TaskCard({
+  task,
+  assigneeName,
+  projectCode,
+  contractorName,
+  canDrag,
+  flashing,
+  onOpen,
+}: TaskCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     disabled: !canDrag,
@@ -139,7 +177,12 @@ export function TaskCard({ task, assigneeName, canDrag, flashing, onOpen }: Task
         isDragging && 'opacity-40',
       )}
     >
-      <TaskCardContent task={task} assigneeName={assigneeName} />
+      <TaskCardContent
+        task={task}
+        assigneeName={assigneeName}
+        projectCode={projectCode}
+        contractorName={contractorName}
+      />
     </div>
   );
 }

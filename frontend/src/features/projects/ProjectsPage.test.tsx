@@ -197,7 +197,7 @@ describe('ProjectsPage filters, sort and paging (kept in the URL)', () => {
       limit: '10',
     });
     expect(screen.getByLabelText('Status')).toHaveValue('ACTIVE');
-    expect(screen.getByLabelText('Sort by')).toHaveValue('name');
+    expect(screen.getByLabelText('Sort by')).toHaveValue('name:asc');
     expect(screen.getByLabelText('Search')).toHaveValue('tower');
   });
 
@@ -208,10 +208,10 @@ describe('ProjectsPage filters, sort and paging (kept in the URL)', () => {
     await screen.findByRole('region', { name: 'Projects' });
     expect(list.last().get('sort')).toBe('createdAt:desc');
 
-    await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'name');
+    await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Name, Z to A');
     await waitFor(() => expect(list.last().get('sort')).toBe('name:desc'));
 
-    await userEvent.click(screen.getByRole('button', { name: /Sorted descending/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Name, A to Z');
     await waitFor(() => expect(list.last().get('sort')).toBe('name:asc'));
     expect(screen.getByTestId('location')).toHaveTextContent('sort=name%3Aasc');
   });

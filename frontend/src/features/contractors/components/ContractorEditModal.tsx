@@ -1,12 +1,11 @@
 import { useId, useState, type FormEvent } from 'react';
 import { CONTRACTOR_STATUSES, updateContractorSchema } from '@site/shared';
 import type { ContractorDto, ContractorStatus, UpdateContractorInput } from '@site/shared';
-import { Button, Field, Input, Modal, Select, useToast } from '@/components/ui';
+import { Alert, Button, Field, Input, Modal, Select, useToast } from '@/components/ui';
 import { useUpdateContractor } from '../api';
-import { apiErrorMessage, conflictCurrent } from '../lib/errors';
-import { validateInput, type FieldErrors } from '../lib/validation';
+import { apiErrorMessage, conflictCurrent } from '@/lib/api-errors';
+import { validateInput, type FieldErrors } from '@/lib/forms';
 import { COMMON_TRADES } from '../trades';
-import { InlineAlert } from './InlineAlert';
 
 const LABELS = {
   name: 'Name',
@@ -118,7 +117,7 @@ export function ContractorEditModal({ contractor, onClose }: ContractorEditModal
     >
       <form id={formId} onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
         {conflict && (
-          <InlineAlert
+          <Alert
             tone="warning"
             title="Someone else changed this contractor"
             className="sm:col-span-2"
@@ -129,13 +128,13 @@ export function ContractorEditModal({ contractor, onClose }: ContractorEditModal
             }
           >
             Your edits have not been saved. Load the latest values, then apply your changes again.
-          </InlineAlert>
+          </Alert>
         )}
-        {serverError && <InlineAlert className="sm:col-span-2">{serverError}</InlineAlert>}
+        {serverError && <Alert className="sm:col-span-2">{serverError}</Alert>}
         <Field label="Name" required error={errors.name}>
           <Input value={values.name} onChange={(e) => set('name', e.target.value)} />
         </Field>
-        <Field label="Company" required error={errors.company}>
+        <Field label="Company" error={errors.company} hint="Leave empty for your own in-house crew">
           <Input value={values.company} onChange={(e) => set('company', e.target.value)} />
         </Field>
         <Field label="Trade" required error={errors.trade}>
@@ -166,11 +165,11 @@ export function ContractorEditModal({ contractor, onClose }: ContractorEditModal
           </Select>
         </Field>
         {deactivating && (
-          <InlineAlert tone="warning" className="sm:col-span-2">
+          <Alert tone="warning" className="sm:col-span-2">
             Deactivating also disables this contractor&apos;s login
             {base.hasLogin ? '' : ' (they do not have one yet)'}. They cannot sign in or receive new
             work until you reactivate them. Existing assignments and invoices are kept.
-          </InlineAlert>
+          </Alert>
         )}
       </form>
     </Modal>

@@ -14,7 +14,8 @@ import { DashboardKpis, DashboardKpisSkeleton } from './components/DashboardKpis
 import { ExpensesByCategoryChart } from './components/ExpensesByCategoryChart';
 import { ProgressByProjectChart } from './components/ProgressByProjectChart';
 import { TasksByStatusChart } from './components/TasksByStatusChart';
-import { useDashboardRefresh, useDashboardRooms } from './realtime';
+import { useDashboardRefresh } from './realtime';
+import { useJoinProjectRooms } from '@/features/realtime/hooks';
 
 /** Greeting copy and the role badge, shared by the real dashboard and the "no access" view. */
 function useGreeting() {
@@ -62,7 +63,7 @@ function DashboardView() {
   const dashboard = useDashboard(projectId, true);
 
   const projectList = projects.data?.data ?? [];
-  useDashboardRooms(projectId ? [projectId] : projectList.map((project) => project.id));
+  useJoinProjectRooms(projectId ? [projectId] : projectList.map((project) => project.id));
   useDashboardRefresh();
 
   const changeProject = (value: string) =>

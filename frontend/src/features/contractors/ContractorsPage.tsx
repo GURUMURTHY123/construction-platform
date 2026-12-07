@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { HardHat, Plus, Search, X } from 'lucide-react';
+import { HardHat, Plus, X } from 'lucide-react';
 import { CONTRACTOR_STATUSES, type ContractorStatus } from '@site/shared';
 import {
   Avatar,
@@ -8,11 +8,12 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  Input,
   PageHeader,
   Pagination,
+  SearchInput,
   Select,
   Skeleton,
+  SortHeader,
   Table,
   TableBody,
   TableCell,
@@ -25,10 +26,9 @@ import { useAuth } from '@/features/auth/auth-context';
 import { qk } from '@/lib/query-keys';
 import { useContractorList } from './api';
 import { ContractorFormModal } from './components/ContractorFormModal';
-import { SortHeader } from './components/SortHeader';
 import { ContractorStatusBadge, LoginBadge } from './components/StatusBadges';
-import { useInvalidateOnEvents } from './lib/realtime';
-import { readPage, useSearchBox, useUrlState } from './lib/url-state';
+import { useInvalidateOnEvents } from '@/features/realtime/hooks';
+import { readPage, useUrlState } from '@/lib/url-state';
 import { COMMON_TRADES } from './trades';
 
 const PAGE_SIZE = 10;
@@ -59,8 +59,6 @@ function ContractorList() {
   const sort = params.get('sort') ?? DEFAULT_SORT;
   const page = readPage(params);
 
-  const [searchText, setSearchText] = useSearchBox(q, (value) => update({ q: value }));
-
   const list = useContractorList({
     q: q || undefined,
     trade: trade || undefined,
@@ -73,7 +71,6 @@ function ContractorList() {
 
   const filtersActive = Boolean(q || trade || status);
   const clearFilters = () => {
-    setSearchText('');
     update({ q: undefined, trade: undefined, status: undefined });
   };
 
@@ -98,13 +95,11 @@ function ContractorList() {
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1 sm:max-w-sm">
-          <Input
-            type="search"
+          <SearchInput
             aria-label="Search contractors"
             placeholder="Search by name, company or trade"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-            leading={<Search className="size-4" aria-hidden="true" />}
+            value={q}
+            onCommit={(value) => update({ q: value })}
           />
         </div>
         <div className="w-40">
@@ -232,7 +227,9 @@ function ContractorList() {
                         </Link>
                       </div>
                     </TableCell>
-                    <TableCell>{contractor.company}</TableCell>
+                    <TableCell>
+                      {contractor.company || <span className="text-ink-muted">In-house</span>}
+                    </TableCell>
                     <TableCell>{contractor.trade}</TableCell>
                     <TableCell className="text-ink-muted">{contractor.email}</TableCell>
                     <TableCell className="whitespace-nowrap text-ink-muted">

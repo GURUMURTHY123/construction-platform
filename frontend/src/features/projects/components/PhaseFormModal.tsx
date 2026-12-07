@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { createPhaseSchema, type PhaseDto, type ProjectDto } from '@site/shared';
-import { Button, Field, Input, Modal, useToast } from '@/components/ui';
+import { Alert, Button, Field, Input, Modal, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { formatDay, toDateInput } from '../dates';
-import { describeError, fieldErrorsFromApi } from '../errors';
+import { describeError } from '../errors';
 import { validateWith, type FieldErrors } from '../forms';
 import { useProjectCache } from '../use-project-cache';
-import { FormAlert } from './FormAlert';
+import { apiFieldErrors } from '@/lib/api-errors';
 
 interface PhaseFormModalProps {
   project: ProjectDto;
@@ -36,7 +36,7 @@ export function PhaseFormModal({ project, phase, onClose }: PhaseFormModalProps)
       onClose();
     },
     onError: (error) => {
-      setErrors(fieldErrorsFromApi(error));
+      setErrors(apiFieldErrors(error, { fullPath: true }));
       setFormError(describeError(error));
       toast.error('Could not save the phase', describeError(error));
     },
@@ -81,7 +81,7 @@ export function PhaseFormModal({ project, phase, onClose }: PhaseFormModalProps)
       }
     >
       <form id="phase-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {formError && Object.keys(errors).length === 0 && <FormAlert>{formError}</FormAlert>}
+        {formError && Object.keys(errors).length === 0 && <Alert>{formError}</Alert>}
         <Field label="Name" required error={errors.name}>
           <Input
             value={name}

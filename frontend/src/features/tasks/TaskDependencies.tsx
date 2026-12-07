@@ -3,11 +3,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import type { TaskDto } from '@site/shared';
 import { Badge, Button, IconButton, Select, useToast } from '@/components/ui';
-import { STATUS_LABELS, STATUS_TONES } from './constants';
 import { mergeServerTask } from './task-cache';
 import { describeTaskError, readCurrentTask } from './task-errors';
 import { sameIds } from './task-form';
 import { setDependenciesRequest } from './tasks-api';
+import { TASK_STATUS_LABELS, TASK_STATUS_TONES } from '@/lib/task-labels';
 
 /** The API accepts at most this many prerequisites per task. */
 const MAX_DEPENDENCIES = 20;
@@ -84,8 +84,8 @@ export function TaskDependencies({
                   {prerequisite?.title ?? 'Task not available to you'}
                 </span>
                 {prerequisite && (
-                  <Badge tone={STATUS_TONES[prerequisite.status]}>
-                    {STATUS_LABELS[prerequisite.status]}
+                  <Badge tone={TASK_STATUS_TONES[prerequisite.status]}>
+                    {TASK_STATUS_LABELS[prerequisite.status]}
                   </Badge>
                 )}
                 {canEdit && (
@@ -119,7 +119,7 @@ export function TaskDependencies({
             </option>
             {candidates.map((candidate) => (
               <option key={candidate.id} value={candidate.id}>
-                {candidate.title} ({STATUS_LABELS[candidate.status]})
+                {candidate.title} ({TASK_STATUS_LABELS[candidate.status]})
               </option>
             ))}
           </Select>

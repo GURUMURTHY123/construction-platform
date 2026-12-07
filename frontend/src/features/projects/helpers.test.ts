@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createProjectSchema } from '@site/shared';
 import { ApiError } from '@/lib/api';
 import { daysBetween, formatDay, isOverdue, todayInput, toDateInput } from './dates';
-import { currentProjectFromConflict, describeError, fieldErrorsFromApi } from './errors';
+import { currentProjectFromConflict, describeError } from './errors';
 import { validateWith } from './forms';
 import { makeProject } from './test-fixtures';
+import { timelineLayout } from './components/GanttView';
+import { apiFieldErrors } from '@/lib/api-errors';
 
 describe('dates', () => {
   it('formats calendar days in UTC so the day never shifts with the viewer time zone', () => {
@@ -45,10 +47,10 @@ describe('describeError', () => {
 
   it('falls back by status for unknown codes and never leaks server internals', () => {
     expect(describeError(new ApiError(403, 'SOMETHING', 'x'))).toBe(
-      'You do not have permission to do that.',
+      'You do not have permission to do this.',
     );
     expect(describeError(new ApiError(500, 'INTERNAL_ERROR', 'stack trace here'))).toBe(
-      'Something went wrong on our side. Please try again.',
+      'Something went wrong. Please try again.',
     );
     expect(describeError(new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server.'))).toBe(
       'Cannot reach the server.',
@@ -60,8 +62,8 @@ describe('describeError', () => {
     const validation = new ApiError(400, 'VALIDATION_ERROR', 'bad', [
       { path: 'name', message: 'Too short' },
     ]);
-    expect(fieldErrorsFromApi(validation)).toEqual({ name: 'Too short' });
-    expect(fieldErrorsFromApi(new ApiError(500, 'X', 'y'))).toEqual({});
+    expect(apiFieldErrors(validation, { fullPath: true })).toEqual({ name: 'Too short' });
+    expect(apiFieldErrors(new ApiError(500, 'X', 'y'), { fullPath: true })).toEqual({});
 
     const current = makeProject({ version: 8 });
     const conflict = new ApiError(409, 'VERSION_CONFLICT', 'x', { current });
@@ -90,5 +92,43 @@ describe('validateWith', () => {
       budget: 'Budget cannot be negative',
       expectedEndDate: 'End date is required',
     });
+  });
+});
+
+describe('timelineLayout', () => {
+  it('places phases and milestones on one shared axis', () => {
+    const phase = (id: string, startDate: string, endDate: string) => ({
+      id,
+      projectId: 'p',
+      name: id,
+      order: 1,
+      startDate,
+      endDate,
+    });
+    const rows = timelineLayout(
+      [phase('a', '2027-01-01', '2027-01-11'), phase('b', '2027-01-11', '2027-01-21')],
+      new Map([
+        [
+          'b',
+          [
+            {
+              id: 'm',
+              projectId: 'p',
+              phaseId: 'b',
+              name: 'Handover',
+              dueDate: '2027-01-21',
+              status: 'PENDING' as const,
+              completedAt: null,
+            },
+          ],
+        ],
+      ]),
+    );
+    expect(rows.map((row) => [row.left, row.width])).toEqual([
+      [0, 50],
+      [50, 50],
+    ]);
+    expect(rows[1]!.milestones[0]!.left).toBe(100);
+    expect(timelineLayout([], new Map())).toEqual([]);
   });
 });

@@ -6,19 +6,13 @@ import {
   type MaterialDto,
   type MaterialUnit,
 } from '@site/shared';
-import { Button, Field, Input, Modal, Select, useToast } from '@/components/ui';
+import { Alert, Button, Field, Input, Modal, Select, useToast } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 import { UNIT_LABELS } from '../labels';
-import {
-  describeError,
-  issuesToErrors,
-  numberFrom,
-  serverFieldErrors,
-  useFocusFirstInvalid,
-  type FieldErrors,
-} from '../form-utils';
-import { FormBanner } from './FormBanner';
+import { issuesToErrors } from '../form-utils';
+import { apiErrorMessage, apiFieldErrors, type FieldErrors } from '@/lib/api-errors';
+import { numberOrUndefined, useFocusFirstInvalid } from '@/lib/forms';
 
 // Zod's default wording is technical, so each numeric field gets a sentence a site manager understands.
 const WHOLE_NUMBER_HINT = 'Enter a whole number, 0 or more. Use a smaller unit for fractions.';
@@ -68,9 +62,12 @@ export function CreateMaterialModal({ onClose }: CreateMaterialModalProps) {
         setErrors({ sku: 'Another material already uses this SKU. Choose a different one.' });
         return;
       }
-      const fields = error instanceof ApiError ? serverFieldErrors(error) : {};
+      const fields = error instanceof ApiError ? apiFieldErrors(error) : {};
       if (Object.keys(fields).length > 0) setErrors(fields);
-      else setFormError(describeError(error, 'The material could not be saved. Please try again.'));
+      else
+        setFormError(
+          apiErrorMessage(error, {}, 'The material could not be saved. Please try again.'),
+        );
     },
   });
 
@@ -84,9 +81,9 @@ export function CreateMaterialModal({ onClose }: CreateMaterialModalProps) {
       sku,
       name,
       unit,
-      unitCost: numberFrom(unitCost),
-      onHand: numberFrom(onHand) ?? 0,
-      reorderLevel: numberFrom(reorderLevel) ?? 0,
+      unitCost: numberOrUndefined(unitCost),
+      onHand: numberOrUndefined(onHand) ?? 0,
+      reorderLevel: numberOrUndefined(reorderLevel) ?? 0,
       supplier,
     });
     if (!parsed.success) {
@@ -121,7 +118,7 @@ export function CreateMaterialModal({ onClose }: CreateMaterialModalProps) {
         noValidate
         className="grid gap-4 sm:grid-cols-2"
       >
-        {formError && <FormBanner className="sm:col-span-2">{formError}</FormBanner>}
+        {formError && <Alert className="sm:col-span-2">{formError}</Alert>}
 
         <Field label="SKU" required error={errors.sku} hint="Letters, numbers and hyphens">
           <Input

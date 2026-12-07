@@ -12,7 +12,7 @@ import {
   pageOf,
   parse,
   renderWithFakeSocket,
-} from '@/features/users/test-utils';
+} from '@/test/admin-fixtures';
 import { NotificationCenter } from './NotificationCenter';
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();

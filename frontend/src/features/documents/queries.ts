@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DocumentDto, Page, ProjectDto } from '@site/shared';
+import type { DocumentDto } from '@site/shared';
 import { useToast } from '@/components/ui';
 import { useSocketEvent } from '@/features/realtime/SocketProvider';
-import { api, ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 import {
   deleteDocument,
@@ -12,6 +12,7 @@ import {
   type DocumentListFilters,
 } from './documents-api';
 import { saveBlob } from './file-utils';
+import { projectLookupQuery } from '@/lib/project-lookups';
 
 /** One page of documents. The previous page stays on screen while the next one loads. */
 export function useDocuments(filters: DocumentListFilters) {
@@ -22,17 +23,11 @@ export function useDocuments(filters: DocumentListFilters) {
   });
 }
 
-const PROJECT_OPTION_FILTERS = { limit: 100 };
-
 /** Projects for the filter and upload selects (the API allows at most 100 per page). */
 export function useProjectOptions() {
   return useQuery({
-    // The extra `purpose` keeps this separate from the projects screen's own cache entries.
-    queryKey: qk.projects.list({ ...PROJECT_OPTION_FILTERS, purpose: 'document-select' }),
-    queryFn: ({ signal }) =>
-      api.get<Page<ProjectDto>>('/projects', { query: PROJECT_OPTION_FILTERS, signal }),
+    ...projectLookupQuery(),
     select: (page) => page.data,
-    staleTime: 60_000,
   });
 }
 

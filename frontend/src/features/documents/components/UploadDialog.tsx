@@ -9,10 +9,11 @@ import {
 } from '@site/shared';
 import { Button, Field, Modal, Select, Spinner, useToast } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
-import { acceptAttribute, describeUploadError, formatBytes, validateFile } from '../file-utils';
+import { acceptAttribute, describeUploadError, validateFile } from '../file-utils';
 import { CATEGORY_LABELS, VISIBILITY_LABELS } from '../labels';
 import { useUploadDocument } from '../queries';
 import { FileDropZone } from './FileDropZone';
+import { formatBytes } from '@/lib/format';
 
 interface UploadDialogProps {
   onClose: () => void;

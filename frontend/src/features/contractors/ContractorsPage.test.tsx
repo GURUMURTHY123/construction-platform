@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { makeUser, renderWithProviders } from '@/test/utils';
 import ContractorsPage from './ContractorsPage';
-import { mockApi, oid } from './test-helpers';
+import { mockApi, oid } from '@/test/contractor-fixtures';
 
 describe('ContractorsPage', () => {
   it('sends a contractor user straight to their own page, never the company-wide list', async () => {
