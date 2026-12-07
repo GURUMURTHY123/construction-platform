@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { ListDocumentsQuery, UploadDocumentInput } from '@site/shared';
-import type { AuthUser } from '../../common/context';
+import { isContractor, type AuthUser } from '../../common/context';
 import { AppError, conflict, notFound, unprocessable } from '../../common/errors';
 import type { EventBus } from '../../common/events';
 import type { Page, PageRequest } from '../../common/pagination';
 import type { StoragePort } from '../../common/ports';
-import { escapeRegex } from '../../common/search';
+import { containsFilter } from '../../common/search';
 import { scopeOf } from '../../common/tenancy';
 import type { ProjectAccess } from '../projects/project-access';
 import type { TaskRepository } from '../tasks/tasks.repository';
@@ -48,7 +48,7 @@ export class DocumentService {
     if (query.taskId) conditions.push({ taskId: query.taskId });
     if (query.category) conditions.push({ category: query.category });
     if (query.visibility) conditions.push({ visibility: query.visibility });
-    if (query.q) conditions.push({ name: { $regex: escapeRegex(query.q), $options: 'i' } });
+    if (query.q) conditions.push(containsFilter(query.q, ['name']));
     const filter = { $and: conditions.filter((c) => Object.keys(c).length > 0) };
     return this.documents.page(scopeOf(user), filter, page);
   }
@@ -158,7 +158,7 @@ export class DocumentService {
       throw unprocessable('TASK_NOT_IN_PROJECT', 'That task does not belong to this project');
     }
     // A contractor may only attach files to the tasks assigned to them.
-    if (this.policy.isContractor(user) && task.contractorId !== user.contractorId) {
+    if (isContractor(user) && task.contractorId !== user.contractorId) {
       throw notFound('Task');
     }
   }

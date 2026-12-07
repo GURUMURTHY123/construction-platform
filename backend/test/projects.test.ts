@@ -458,6 +458,12 @@ describe('listing projects', () => {
     const text = await env.http().get('/api/v1/projects?q=Nagpur').set(bearer(admin));
     expect(text.body.total).toBe(1);
 
+    const partial = await env.http().get('/api/v1/projects?q=agp').set(bearer(admin));
+    expect(partial.body.total).toBe(1);
+
+    const literal = await env.http().get('/api/v1/projects?q=.*').set(bearer(admin));
+    expect(literal.body.total).toBe(0);
+
     const p1 = await env
       .http()
       .get('/api/v1/projects?limit=3&page=1&sort=name:asc')

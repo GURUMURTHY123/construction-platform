@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  giveContractorLoginSchema,
   createAssignmentSchema,
   createContractorSchema,
   listAssignmentsQuerySchema,
@@ -25,6 +26,12 @@ export function buildContractorsRouter(controller: ContractorController): Router
   router.post('/', canManage, validate({ body: createContractorSchema }), controller.create);
   router.get('/:id', canView, controller.get);
   router.patch('/:id', canManage, validate({ body: updateContractorSchema }), controller.update);
+  router.post(
+    '/:id/login',
+    canManage,
+    validate({ body: giveContractorLoginSchema }),
+    controller.giveLogin,
+  );
   router.get(
     '/:id/assignments',
     canView,

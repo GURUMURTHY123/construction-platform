@@ -1,12 +1,16 @@
 import { z } from 'zod';
 import { paginationQuerySchema, objectIdSchema } from './common';
+import { contractorDetailsSchema } from './contractors';
 import { passwordSchema } from './organizations';
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.string().trim().toLowerCase().email().max(254),
-  password: passwordSchema,
+  /** Left out, the API returns a one-time setup link so the person picks their own password. */
+  password: passwordSchema.optional(),
   roleId: objectIdSchema,
+  /** Required when the role is Contractor: their contractor profile is created and linked too. */
+  contractor: contractorDetailsSchema.optional(),
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
@@ -34,5 +38,15 @@ export interface UserDto {
   roleKey: string;
   isActive: boolean;
   contractorId: string | null;
+  /** False until the person has set a password through their setup link. */
+  passwordSet: boolean;
   createdAt: string;
+}
+
+/** What creating a user returns; see `ContractorCreatedDto` for `setupToken`. */
+export type UserCreatedDto = UserDto & { setupToken: string | null };
+
+/** A fresh one-time setup link for a user (for example when the first one expired). */
+export interface SetupLinkDto {
+  setupToken: string;
 }

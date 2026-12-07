@@ -12,6 +12,18 @@ export class InvoiceRepository extends TenantRepository<InvoiceDoc> {
     super(InvoiceModel);
   }
 
+  /** Count and amount per status for the invoices matching `filter`, in one grouped query. */
+  async totalsByStatus(
+    scope: TenantScope,
+    filter: object,
+  ): Promise<Array<{ status: InvoiceStatus; count: number; total: number }>> {
+    const rows = await this.aggregate<{ _id: InvoiceStatus; count: number; total: number }>(scope, [
+      { $match: filter },
+      { $group: { _id: '$status', count: { $sum: 1 }, total: { $sum: '$amount' } } },
+    ]);
+    return rows.map((row) => ({ status: row._id, count: row.count, total: row.total }));
+  }
+
   /**
    * Moves an invoice to a new status, but only if it is currently in one of the `from` statuses. One atomic
    * operation, so of two simultaneous attempts exactly one succeeds; the loser gets null.

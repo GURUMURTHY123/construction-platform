@@ -75,6 +75,10 @@ export interface WorkflowSeed {
 export interface OrganizationSeed {
   slug: string;
   name: string;
+  industry: string;
+  headquarters: string;
+  country: string;
+  address: string;
   adminName: string;
   projectManagers: [string, string];
   siteEngineers: [string, string];

@@ -26,8 +26,13 @@ export function createUserController(users: UserService) {
     },
 
     async create(req: Request, res: Response) {
+      const { user, setupToken } = await users.create(requireUser(req), req.body);
+      res.status(201).json({ ...toUserDto(user), setupToken });
+    },
+
+    async newSetupLink(req: Request<{ id: string }>, res: Response) {
       const scope = scopeOf(requireUser(req));
-      res.status(201).json(toUserDto(await users.create(scope, req.body)));
+      res.status(201).json({ setupToken: await users.newSetupLink(scope, req.params.id) });
     },
 
     async update(req: Request<{ id: string }>, res: Response) {

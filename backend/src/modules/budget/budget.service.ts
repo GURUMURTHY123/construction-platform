@@ -4,6 +4,7 @@ import type {
   ExpenseCategory,
   ListExpensesQuery,
   ProjectBudgetDto,
+  BudgetSummaryDto,
 } from '@site/shared';
 import type { AuthUser } from '../../common/context';
 import { unprocessable } from '../../common/errors';
@@ -13,8 +14,7 @@ import { toPage } from '../../common/pagination';
 import { scopeOf } from '../../common/tenancy';
 import type { ProjectAccess } from '../projects/project-access';
 import type { Project, ProjectRepository } from '../projects/projects.repository';
-import type { Expense, ExpenseRepository } from './expenses.repository';
-import { ExpenseModel } from './expenses.schema';
+import type { CategoryTotal, Expense, ExpenseRepository } from './expenses.repository';
 
 export interface BudgetQuery {
   overBudget?: boolean;
@@ -94,6 +94,20 @@ export class BudgetService {
     return created;
   }
 
+  async summary(user: AuthUser): Promise<BudgetSummaryDto> {
+    const rows = await this.rowsFor(user);
+    const totalBudget = roundMoney(rows.reduce((sum, row) => sum + row.budget, 0));
+    const totalSpent = roundMoney(rows.reduce((sum, row) => sum + row.actual, 0));
+    return {
+      totalBudget,
+      totalSpent,
+      remaining: roundMoney(totalBudget - totalSpent),
+      usedPercent: totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 10_000) / 100 : 0,
+      overBudgetCount: rows.filter((row) => row.overBudget).length,
+      projectCount: rows.length,
+    };
+  }
+
   // ----------------------------------------------------------------- helpers
 
   private async accessibleExpenses(user: AuthUser, query: ListExpensesQuery, page: PageRequest) {
@@ -124,36 +138,20 @@ export class BudgetService {
     if (onlyProjectId) filter._id = onlyProjectId;
     const projects = await this.projects.findMany(scope, filter);
 
-    const totals = await ExpenseModel.aggregate<{
-      _id: { projectId: string; category: ExpenseCategory };
-      total: number;
-    }>([
-      {
-        $match: {
-          organizationId: scope.organizationId,
-          projectId: { $in: projects.map((p) => p.id) },
-        },
-      },
-      {
-        $group: {
-          _id: { projectId: '$projectId', category: '$category' },
-          total: { $sum: '$amount' },
-        },
-      },
-    ]);
+    const totals = await this.expenses.totalsByProject(
+      scope,
+      projects.map((p) => p.id),
+    );
     return projects.map((project) => this.toRow(project, totals));
   }
 
-  private toRow(
-    project: Project,
-    totals: Array<{ _id: { projectId: string; category: ExpenseCategory }; total: number }>,
-  ): ProjectBudgetDto {
+  private toRow(project: Project, totals: CategoryTotal[]): ProjectBudgetDto {
     const byCategory = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c, 0])) as Record<
       ExpenseCategory,
       number
     >;
-    for (const row of totals.filter((t) => t._id.projectId === project.id)) {
-      byCategory[row._id.category] = roundMoney(row.total);
+    for (const row of totals.filter((t) => t.projectId === project.id)) {
+      byCategory[row.category] = roundMoney(row.total);
     }
     const actual = roundMoney(Object.values(byCategory).reduce((sum, value) => sum + value, 0));
     return {

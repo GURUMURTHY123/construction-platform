@@ -12,7 +12,7 @@ import { diffFields } from '../../common/diff';
 import { conflict } from '../../common/errors';
 import type { EventBus } from '../../common/events';
 import type { Page, PageRequest } from '../../common/pagination';
-import { textFilter } from '../../common/search';
+import { containsFilter } from '../../common/search';
 import { scopeOf } from '../../common/tenancy';
 import type { InventoryService } from './inventory.service';
 import { toMaterialDto } from './materials.mapper';
@@ -33,7 +33,9 @@ export class MaterialService {
   ) {}
 
   list(user: AuthUser, query: ListMaterialsQuery, page: PageRequest): Promise<Page<Material>> {
-    const filter: Record<string, unknown> = { ...textFilter(query.q) };
+    const filter: Record<string, unknown> = {
+      ...containsFilter(query.q, ['name', 'sku', 'supplier']),
+    };
     if (query.unit) filter.unit = query.unit;
     if (query.supplier) filter.supplier = query.supplier;
     if (query.lowStock)

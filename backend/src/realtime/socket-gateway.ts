@@ -1,7 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
 import type { Socket } from 'socket.io';
-import type { AuthUser } from '../common/context';
+import { isContractor, type AuthUser } from '../common/context';
 import { AppError } from '../common/errors';
 import { isValidId } from '../common/ids';
 import type { ProjectAccess } from '../modules/projects/project-access';
@@ -88,7 +88,7 @@ export class SocketGateway implements RealtimeEmitter {
     const projectId = (body as { projectId?: unknown })?.projectId;
     try {
       // Contractors never join project rooms: they get only their own tasks through their contractor room.
-      if (!isValidId(projectId) || user.contractorId || user.roleKey === 'CONTRACTOR') {
+      if (!isValidId(projectId) || isContractor(user)) {
         ack?.({ ok: false, code: 'NOT_FOUND' });
         return;
       }

@@ -1,5 +1,12 @@
 import { z } from 'zod';
+import { passwordSchema } from './organizations';
 import type { PermissionMap } from './rbac';
+
+/** Redeems a one-time setup link: the token from the link plus the password the person chose. */
+export const setupPasswordSchema = z
+  .object({ token: z.string().min(20).max(200), password: passwordSchema })
+  .strict();
+export type SetupPasswordInput = z.infer<typeof setupPasswordSchema>;
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),

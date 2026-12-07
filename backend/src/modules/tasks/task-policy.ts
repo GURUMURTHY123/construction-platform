@@ -1,5 +1,5 @@
 import { levelAtLeast } from '@site/shared';
-import type { AuthUser } from '../../common/context';
+import { isContractor, type AuthUser } from '../../common/context';
 import { forbidden, notFound } from '../../common/errors';
 import type { Task } from './tasks.repository';
 
@@ -8,46 +8,39 @@ import type { Task } from './tasks.repository';
  * assigned to their contractor profile, may update status and comment, and may do nothing else.
  */
 export class TaskPolicy {
-  isContractor(user: AuthUser): boolean {
-    return user.contractorId !== null || user.roleKey === 'CONTRACTOR';
-  }
-
   /** Extra list condition for the caller (an empty object means "no extra restriction"). */
   visibilityFilter(user: AuthUser): Record<string, unknown> {
-    if (!this.isContractor(user)) return {};
+    if (!isContractor(user)) return {};
     return { contractorId: user.contractorId ?? '__none__' };
   }
 
   /** 404 (not 403) when a contractor asks for a task that is not theirs. */
   assertVisible(user: AuthUser, task: Task): void {
-    if (
-      this.isContractor(user) &&
-      (!user.contractorId || task.contractorId !== user.contractorId)
-    ) {
+    if (isContractor(user) && (!user.contractorId || task.contractorId !== user.contractorId)) {
       throw notFound('Task');
     }
   }
 
   assertCanCreate(user: AuthUser): void {
-    if (this.isContractor(user) || !levelAtLeast(user.permissions.tasks, 'EDIT')) {
+    if (isContractor(user) || !levelAtLeast(user.permissions.tasks, 'EDIT')) {
       throw forbidden('You cannot create tasks');
     }
   }
 
   assertCanEditFields(user: AuthUser): void {
-    if (this.isContractor(user))
+    if (isContractor(user))
       throw forbidden('Contractors can only update the status of their tasks');
   }
 
   /** Only the company confirms a task as finished; a contractor can take it as far as REVIEW. */
   assertCanMoveTo(user: AuthUser, status: string): void {
-    if (this.isContractor(user) && status === 'DONE') {
+    if (isContractor(user) && status === 'DONE') {
       throw forbidden('Only the project team can mark a task as done; move it to Review instead');
     }
   }
 
   assertCanDelete(user: AuthUser): void {
-    if (this.isContractor(user) || !levelAtLeast(user.permissions.tasks, 'FULL')) {
+    if (isContractor(user) || !levelAtLeast(user.permissions.tasks, 'FULL')) {
       throw forbidden('You cannot delete tasks');
     }
   }

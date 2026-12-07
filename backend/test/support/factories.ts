@@ -84,6 +84,11 @@ export async function createOrgWithUsers(env: TestEnv, slug: string): Promise<Or
   const { organization, adminId } = await env.container.services.organizations.create({
     name: `${slug} Construction`,
     slug,
+    industry: 'Construction',
+    headquarters: 'Pune',
+    country: 'India',
+    address: 'Baner Road, Pune 411045',
+    status: 'ACTIVE',
     adminName: 'Org Admin',
     adminEmail: `orgadmin@${slug}.test`,
     adminPassword: TEST_PASSWORD,

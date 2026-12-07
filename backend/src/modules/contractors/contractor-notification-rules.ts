@@ -4,7 +4,10 @@ import type { NotificationRule } from '../notifications/notification-rules';
 import type { ProjectRepository } from '../projects/projects.repository';
 import type { ContractorRepository } from './contractors.repository';
 
-/** Tells contractors about new work and payments, and project managers about reported progress. */
+/**
+ * Tells contractors about new work and payments, and project managers about reported progress and
+ * contractors' comments.
+ */
 export function buildContractorNotificationRules(
   projects: ProjectRepository,
   contractors: ContractorRepository,
@@ -29,6 +32,34 @@ export function buildContractorNotificationRules(
             },
           },
         ];
+      },
+    },
+    {
+      // The assignee hears about every comment (core rule). A contractor's comment is often something
+      // only a manager can act on, such as a material to add to the catalog, so the project's managers
+      // hear about it too.
+      on: 'comment.created',
+      async recipients(event) {
+        const p = event.payload as any;
+        if (!p.byContractor || !event.projectId) return [];
+        const project = await projects.findById(
+          { organizationId: event.organizationId },
+          event.projectId,
+        );
+        return (project?.team ?? [])
+          .filter(
+            (member) =>
+              member.projectRole === 'MANAGER' &&
+              member.userId !== event.actorId &&
+              member.userId !== p.assigneeId,
+          )
+          .map((member) => ({
+            userId: member.userId,
+            type: 'COMMENT_ADDED' as const,
+            title: `${p.comment?.authorName ?? 'A contractor'} commented on "${p.taskTitle}"`,
+            body: p.comment?.body ?? '',
+            resource: { type: 'task', id: p.taskId, projectId: event.projectId ?? null },
+          }));
       },
     },
     {

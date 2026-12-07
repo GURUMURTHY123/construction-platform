@@ -27,7 +27,17 @@ export function createContractorController(
     },
 
     async create(req: Request, res: Response) {
-      res.status(201).json(toContractorDto(await contractors.create(requireUser(req), req.body)));
+      const { contractor, setupToken } = await contractors.create(requireUser(req), req.body);
+      res.status(201).json({ ...toContractorDto(contractor), setupToken });
+    },
+
+    async giveLogin(req: Request<{ id: string }>, res: Response) {
+      const { contractor, setupToken } = await contractors.giveLogin(
+        requireUser(req),
+        req.params.id,
+        req.body.password,
+      );
+      res.status(201).json({ ...toContractorDto(contractor), setupToken });
     },
 
     async update(req: Request<{ id: string }>, res: Response) {

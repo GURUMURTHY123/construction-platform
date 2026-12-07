@@ -1,6 +1,6 @@
 import { levelAtLeast } from '@site/shared';
 import type { DocumentCategory, DocumentVisibility } from '@site/shared';
-import type { AuthUser } from '../../common/context';
+import { isContractor, type AuthUser } from '../../common/context';
 import { forbidden, notFound } from '../../common/errors';
 import type { StoredDocument } from './documents.repository';
 
@@ -12,29 +12,25 @@ import type { StoredDocument } from './documents.repository';
  *  - deleting your own upload is allowed; deleting someone else's needs full documents access.
  */
 export class DocumentPolicy {
-  isContractor(user: AuthUser): boolean {
-    return user.contractorId !== null || user.roleKey === 'CONTRACTOR';
-  }
-
   /** A condition to add to every list query. */
   visibilityFilter(user: AuthUser): object {
-    return this.isContractor(user) ? { visibility: 'CONTRACTOR' } : {};
+    return isContractor(user) ? { visibility: 'CONTRACTOR' } : {};
   }
 
   /** A hidden document looks exactly like a missing one. */
   assertVisible(user: AuthUser, document: StoredDocument): void {
-    if (this.isContractor(user) && document.visibility !== 'CONTRACTOR') throw notFound('Document');
+    if (isContractor(user) && document.visibility !== 'CONTRACTOR') throw notFound('Document');
   }
 
   assertCanUpload(user: AuthUser, category: DocumentCategory): void {
-    if (this.isContractor(user) && category !== 'PHOTO') {
+    if (isContractor(user) && category !== 'PHOTO') {
       throw forbidden('Contractors can only upload photos');
     }
   }
 
   /** Contractors cannot choose: whatever they upload is visible to contractors. */
   visibilityFor(user: AuthUser, requested: DocumentVisibility): DocumentVisibility {
-    return this.isContractor(user) ? 'CONTRACTOR' : requested;
+    return isContractor(user) ? 'CONTRACTOR' : requested;
   }
 
   assertCanDelete(user: AuthUser, document: StoredDocument): void {

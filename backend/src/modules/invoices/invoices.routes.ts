@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { createInvoiceSchema, listInvoicesQuerySchema, updateInvoiceSchema } from '@site/shared';
+import {
+  createInvoiceSchema,
+  invoiceSummaryQuerySchema,
+  listInvoicesQuerySchema,
+  updateInvoiceSchema,
+} from '@site/shared';
 import { requirePermission } from '../../common/http/require-permission';
 import { validate } from '../../common/http/validate';
 import type { createInvoiceController } from './invoices.controller';
@@ -13,6 +18,13 @@ export function buildInvoicesRouter(
 
   router.get('/', canView, validate({ query: listInvoicesQuerySchema }), controller.list);
   router.post('/', canEdit, validate({ body: createInvoiceSchema }), controller.create);
+  // Before '/:id', so "summary" is not read as an invoice id.
+  router.get(
+    '/summary',
+    canView,
+    validate({ query: invoiceSummaryQuerySchema }),
+    controller.summary,
+  );
   router.get('/:id', canView, controller.get);
   router.patch('/:id', canEdit, validate({ body: updateInvoiceSchema }), controller.update);
   router.delete('/:id', canEdit, controller.remove);

@@ -21,5 +21,8 @@ export default tseslint.config(
     files: ['**/test/**', '**/*.test.ts', '**/*.test.tsx'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
-  { files: ['**/seeder/**', '**/server.ts'], rules: { 'no-console': 'off' } },
+  {
+    files: ['**/seeder/**', '**/server.ts', '**/request-logger.ts'],
+    rules: { 'no-console': 'off' },
+  },
 );

@@ -84,6 +84,10 @@ export class RoleService {
     await this.roles.deleteById(scope, id);
   }
 
+  async deleteForOrganization(scope: TenantScope): Promise<void> {
+    await this.roles.deleteForOrganization(scope);
+  }
+
   private async assertNameFree(scope: TenantScope, name: string, exceptId?: string) {
     const existing = await this.roles.findOne(scope, {
       name: new RegExp(`^${escapeForRegex(name)}$`, 'i'),

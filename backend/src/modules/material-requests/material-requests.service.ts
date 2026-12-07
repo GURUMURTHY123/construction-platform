@@ -1,11 +1,17 @@
 import { Types } from 'mongoose';
 import { levelAtLeast } from '@site/shared';
-import type { CreateMaterialRequestInput, ListMaterialRequestsQuery } from '@site/shared';
-import type { AuthUser } from '../../common/context';
+import type {
+  CreateMaterialRequestInput,
+  CreateTaskMaterialRequestInput,
+  ListMaterialRequestsQuery,
+  MaterialOptionDto,
+} from '@site/shared';
+import { isContractor, type AuthUser } from '../../common/context';
 import { conflict, forbidden, unprocessable } from '../../common/errors';
 import type { EventBus } from '../../common/events';
 import type { Page, PageRequest } from '../../common/pagination';
 import type { Clock } from '../../common/ports';
+import { containsFilter } from '../../common/search';
 import { scopeOf } from '../../common/tenancy';
 import type { TenantScope } from '../../common/tenancy';
 import type { ApprovalEngine } from '../approvals/approval-engine';
@@ -23,8 +29,20 @@ export interface CreateResult {
   replayed: boolean;
 }
 
+/**
+ * What this module needs to know about a task. The tasks module provides it, including its visibility
+ * rules (a contractor only sees their own tasks), so a hidden task answers 404 here too.
+ */
+export interface TaskLookup {
+  getVisibleTask(
+    user: AuthUser,
+    taskId: string,
+  ): Promise<{ id: string; projectId: string; contractorId: string | null; title: string }>;
+}
+
 export class MaterialRequestService {
   constructor(
+    private readonly tasks: TaskLookup,
     private readonly requests: MaterialRequestRepository,
     private readonly materials: MaterialRepository,
     private readonly projects: ProjectRepository,
@@ -73,6 +91,69 @@ export class MaterialRequestService {
     if (user.contractorId || !levelAtLeast(user.permissions.inventory, 'EDIT')) {
       throw forbidden('You cannot request materials');
     }
+    if (input.taskId) {
+      const task = await this.tasks.getVisibleTask(user, input.taskId);
+      if (task.projectId !== input.projectId) {
+        throw unprocessable('TASK_NOT_IN_PROJECT', 'That task does not belong to this project');
+      }
+    }
+    return this.place(user, input, idempotencyKey);
+  }
+
+  /**
+   * Request material for a task (from the task drawer). Staff need inventory access as above; a
+   * contractor may do it only for a task assigned to them (the task lookup hides everyone else's),
+   * which lets them ask for what their work needs without opening the whole inventory module to them.
+   */
+  async createForTask(
+    user: AuthUser,
+    taskId: string,
+    input: CreateTaskMaterialRequestInput,
+    idempotencyKey?: string,
+  ): Promise<CreateResult> {
+    const task = await this.tasks.getVisibleTask(user, taskId);
+    if (!isContractor(user) && !levelAtLeast(user.permissions.inventory, 'EDIT')) {
+      throw forbidden('You cannot request materials');
+    }
+    return this.place(
+      user,
+      { ...input, projectId: task.projectId, taskId: task.id },
+      idempotencyKey,
+    );
+  }
+
+  /** The material requests made for a task, newest first. */
+  async listForTask(user: AuthUser, taskId: string): Promise<MaterialRequest[]> {
+    await this.tasks.getVisibleTask(user, taskId);
+    return this.requests.findMany(scopeOf(user), { taskId }, { createdAt: -1 });
+  }
+
+  /** Materials to choose from when requesting for a task: names and available stock, never costs. */
+  async materialOptions(user: AuthUser, taskId: string, q?: string): Promise<MaterialOptionDto[]> {
+    await this.tasks.getVisibleTask(user, taskId);
+    const page = await this.materials.page(scopeOf(user), containsFilter(q, ['name', 'sku']), {
+      page: 1,
+      limit: 50,
+      sort: { name: 1 },
+    });
+    return page.data.map((material) => ({
+      id: material.id,
+      sku: material.sku,
+      name: material.name,
+      unit: material.unit,
+      available: material.onHand - material.reserved,
+    }));
+  }
+
+  /**
+   * The shared part of every request: reserve the stock, record the request, open the approval. If any
+   * later step fails, the reservation is given back, so a failed request never holds stock.
+   */
+  private async place(
+    user: AuthUser,
+    input: CreateMaterialRequestInput,
+    idempotencyKey?: string,
+  ): Promise<CreateResult> {
     const scope = scopeOf(user);
     await this.access.assertCanAccess(user, input.projectId);
     const project = await this.projects.getOrThrow(scope, input.projectId, 'Project');
@@ -102,6 +183,7 @@ export class MaterialRequestService {
       request = await this.requests.insert(scope, {
         _id: requestId,
         projectId: project.id,
+        taskId: input.taskId ?? null,
         materialId: material.id,
         materialName: material.name,
         materialSku: material.sku,

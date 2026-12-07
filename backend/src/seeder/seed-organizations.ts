@@ -36,6 +36,11 @@ export async function seedOrganization(
   const { organization } = await services.organizations.create({
     name: seed.name,
     slug: seed.slug,
+    industry: seed.industry,
+    headquarters: seed.headquarters,
+    country: seed.country,
+    address: seed.address,
+    status: 'ACTIVE',
     adminName: seed.adminName,
     adminEmail: `orgadmin@${seed.slug}.test`,
     adminPassword: password,
@@ -46,7 +51,7 @@ export async function seedOrganization(
   const createMember = async (roleKey: RoleKey, name: string, email: string) => {
     const role = await repositories.roles.findOne(scope, { key: roleKey });
     if (!role) throw new Error(`Seeder: role ${roleKey} missing in ${seed.slug}`);
-    await services.users.create(scope, { name, email, password, roleId: role.id });
+    await services.users.create(admin, { name, email, password, roleId: role.id });
     return context.actors.byEmail(email);
   };
 

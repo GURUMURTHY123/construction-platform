@@ -29,3 +29,7 @@ export function requireUser(req: Request): AuthUser {
   if (!req.user) throw unauthorized();
   return req.user;
 }
+
+export function isContractor(user: AuthUser): boolean {
+  return user.contractorId !== null || user.roleKey === 'CONTRACTOR';
+}

@@ -1,4 +1,3 @@
-import { MilestoneCompletionService } from '../modules/projects/milestone-completion.service';
 import { MILESTONE_REJECTION_COMMENTS } from './data/text-pools';
 import { ApprovalDriver } from './approval-driver';
 import type { DecisionPlan } from './approval-driver';
@@ -14,13 +13,7 @@ export async function seedMilestoneApprovals(
   organization: SeededOrganization,
 ): Promise<void> {
   const { container } = context;
-  const completion = new MilestoneCompletionService(
-    container.repositories.milestones,
-    container.repositories.tasks,
-    container.services.approvalEngine,
-    container.services.projectAccess,
-    container.bus,
-  );
+  const completion = container.services.milestoneCompletion;
   const driver = new ApprovalDriver(container);
 
   for (const project of organization.projects) {

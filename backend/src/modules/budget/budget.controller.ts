@@ -41,5 +41,9 @@ export function createBudgetController(budget: BudgetService) {
     async createExpense(req: Request, res: Response) {
       res.status(201).json(toExpenseDto(await budget.createExpense(requireUser(req), req.body)));
     },
+
+    async summary(req: Request, res: Response) {
+      res.json(await budget.summary(requireUser(req)));
+    },
   };
 }

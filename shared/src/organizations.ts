@@ -12,8 +12,18 @@ const passwordSchema = z
   .regex(/[0-9]/, 'Must contain a number');
 export { passwordSchema };
 
+/** What the Super Admin records about a company when onboarding it. */
+const organizationProfile = {
+  industry: z.string().trim().min(2).max(100),
+  headquarters: z.string().trim().min(2).max(100),
+  country: z.string().trim().min(2).max(100),
+  address: z.string().trim().min(5).max(300),
+};
+
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(2).max(100),
+  ...organizationProfile,
+  status: z.enum(ORGANIZATION_STATUSES).default('ACTIVE'),
   slug: z
     .string()
     .trim()
@@ -30,6 +40,10 @@ export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
 export const updateOrganizationSchema = z
   .object({
     name: z.string().trim().min(2).max(100).optional(),
+    industry: organizationProfile.industry.optional(),
+    headquarters: organizationProfile.headquarters.optional(),
+    country: organizationProfile.country.optional(),
+    address: organizationProfile.address.optional(),
     status: z.enum(ORGANIZATION_STATUSES).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
@@ -43,6 +57,11 @@ export interface OrganizationDto {
   id: string;
   name: string;
   slug: string;
+  industry: string;
+  /** City of the head office. */
+  headquarters: string;
+  country: string;
+  address: string;
   status: OrganizationStatus;
   createdAt: string;
 }

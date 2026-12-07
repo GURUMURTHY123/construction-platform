@@ -4,7 +4,7 @@ import type {
   SubmitProgressInput,
   UpdateAssignmentInput,
 } from '@site/shared';
-import type { AuthUser } from '../../common/context';
+import { isContractor, type AuthUser } from '../../common/context';
 import { conflict, notFound, unprocessable } from '../../common/errors';
 import type { EventBus } from '../../common/events';
 import type { Page, PageRequest } from '../../common/pagination';
@@ -39,7 +39,7 @@ export class AssignmentService {
     page: PageRequest,
   ): Promise<Page<Assignment>> {
     const conditions: object[] = [this.policy.visibilityFilter(user)];
-    if (!this.policy.isContractor(user)) {
+    if (!isContractor(user)) {
       const ids = await this.access.accessibleProjectIds(user);
       if (ids !== 'ALL') conditions.push({ projectId: { $in: ids } });
     }
@@ -56,8 +56,7 @@ export class AssignmentService {
   async get(user: AuthUser, id: string): Promise<Assignment> {
     const assignment = await this.assignments.getOrThrow(scopeOf(user), id, 'Assignment');
     this.policy.assertVisible(user, assignment.contractorId);
-    if (!this.policy.isContractor(user))
-      await this.access.assertCanAccess(user, assignment.projectId);
+    await this.access.assertCanAccess(user, assignment.projectId);
     return assignment;
   }
 

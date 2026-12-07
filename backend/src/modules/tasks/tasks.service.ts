@@ -12,7 +12,7 @@ import { conflict, unprocessable } from '../../common/errors';
 import type { EventBus } from '../../common/events';
 import type { Page, PageRequest } from '../../common/pagination';
 import type { Clock } from '../../common/ports';
-import { textFilter } from '../../common/search';
+import { containsFilter } from '../../common/search';
 import { scopeOf } from '../../common/tenancy';
 import type { TenantScope } from '../../common/tenancy';
 import type { ContractorAssignmentLookup, ProjectAccess } from '../projects/project-access';
@@ -22,6 +22,7 @@ import { wouldCreateCycle } from './dependency-graph';
 import type { TaskPolicy } from './task-policy';
 import { toTaskDto } from './tasks.mapper';
 import type { TaskView } from './tasks.mapper';
+import type { WorkSessionRepository } from './work-sessions.repository';
 import { POSITION_STEP } from './tasks.repository';
 import type { Task, TaskRepository } from './tasks.repository';
 
@@ -53,13 +54,17 @@ export class TaskService {
     private readonly policy: TaskPolicy,
     private readonly bus: EventBus,
     private readonly clock: Clock,
+    private readonly workSessions: WorkSessionRepository,
   ) {}
 
   // ------------------------------------------------------------------- reads
 
   async list(user: AuthUser, query: ListTasksQuery, page: PageRequest): Promise<Page<TaskView>> {
     const scope = scopeOf(user);
-    const conditions: object[] = [textFilter(query.q), this.policy.visibilityFilter(user)];
+    const conditions: object[] = [
+      containsFilter(query.q, ['title', 'description']),
+      this.policy.visibilityFilter(user),
+    ];
 
     if (query.projectId) {
       await this.access.assertCanAccess(user, query.projectId);
@@ -305,19 +310,24 @@ export class TaskService {
     const ids = [...new Set(tasks.flatMap((t) => t.dependsOn))];
     const statusById = new Map<string, TaskStatus>();
     if (ids.length > 0) {
-      for (const dep of await this.tasks.findMany(scope, { _id: { $in: ids } })) {
+      for (const dep of await this.tasks.findDependencyStatuses(scope, ids)) {
         statusById.set(dep.id, dep.status);
       }
     }
+    const clockedIn = await this.workSessions.openByTask(
+      scope,
+      tasks.map((t) => t.id),
+    );
     return tasks.map((t) => ({
       ...t,
       blockedBy: t.dependsOn.filter((d) => statusById.has(d) && statusById.get(d) !== 'DONE'),
+      clockedInUserIds: clockedIn.get(t.id) ?? [],
     }));
   }
 
   /** Conflict responses shape `current` through the same DTO as normal responses. */
   private presentSync(task: Task) {
-    return toTaskDto({ ...task, blockedBy: [] });
+    return toTaskDto({ ...task, blockedBy: [], clockedInUserIds: [] });
   }
 
   private blockerSummary = (t: Task) => ({ id: t.id, title: t.title, status: t.status });

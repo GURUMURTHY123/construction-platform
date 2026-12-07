@@ -17,6 +17,10 @@ afterAll(async () => {
 const newOrg = (slug: string, email = `admin@${slug}.test`) => ({
   name: `${slug} Ltd`,
   slug,
+  industry: 'Construction',
+  headquarters: 'Hyderabad',
+  country: 'India',
+  address: 'NCC House, Madhapur, Hyderabad - 500081',
   adminName: 'First Admin',
   adminEmail: email,
   adminPassword: TEST_PASSWORD,
@@ -30,7 +34,14 @@ describe('organizations (Super Admin)', () => {
       .set(bearer(superToken))
       .send(newOrg('acme-build'));
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ slug: 'acme-build', status: 'ACTIVE' });
+    expect(res.body).toMatchObject({
+      slug: 'acme-build',
+      status: 'ACTIVE',
+      industry: 'Construction',
+      headquarters: 'Hyderabad',
+      country: 'India',
+      address: 'NCC House, Madhapur, Hyderabad - 500081',
+    });
 
     const roles = await env.container.repositories.roles.findMany(
       { organizationId: res.body.id },
@@ -89,6 +100,13 @@ describe('organizations (Super Admin)', () => {
       .set(bearer(superToken))
       .send({ ...newOrg('weak-pw'), adminPassword: 'short' });
     expect(weak.status).toBe(400);
+    const { address: _address, ...noAddress } = newOrg('no-address');
+    const missing = await env
+      .http()
+      .post('/api/v1/organizations')
+      .set(bearer(superToken))
+      .send(noAddress);
+    expect(missing.status).toBe(400);
   });
 
   it('lists, filters by status and paginates', async () => {

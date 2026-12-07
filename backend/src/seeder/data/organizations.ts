@@ -19,6 +19,10 @@ export const ORGANIZATION_SEEDS: OrganizationSeed[] = [
   {
     slug: 'apex-builders',
     name: 'Apex Builders',
+    industry: 'Construction',
+    headquarters: 'Pune',
+    country: 'India',
+    address: '4th Floor, Apex House, Baner Road, Pune - 411045',
     adminName: 'Rohan Deshmukh',
     projectManagers: ['Ananya Kulkarni', 'Vikram Joshi'],
     siteEngineers: ['Siddharth Patil', 'Meera Nair'],
@@ -44,6 +48,10 @@ export const ORGANIZATION_SEEDS: OrganizationSeed[] = [
   {
     slug: 'harbor-infra',
     name: 'Harbor Infrastructure',
+    industry: 'Infrastructure',
+    headquarters: 'Chennai',
+    country: 'India',
+    address: 'Harbor Towers, Anna Salai, Chennai - 600002',
     adminName: 'Lakshmi Narayanan',
     projectManagers: ['Karthik Subramanian', 'Divya Raghavan'],
     siteEngineers: ['Arvind Krishnan', 'Priya Venkatesh'],
@@ -70,6 +78,10 @@ export const ORGANIZATION_SEEDS: OrganizationSeed[] = [
   {
     slug: 'summit-constructions',
     name: 'Summit Constructions',
+    industry: 'Real estate',
+    headquarters: 'Bengaluru',
+    country: 'India',
+    address: 'Summit Square, Outer Ring Road, Bengaluru - 560103',
     adminName: 'Harpreet Sandhu',
     projectManagers: ['Rahul Khanna', 'Pooja Malhotra'],
     siteEngineers: ['Aman Verma', 'Shreya Kapoor'],

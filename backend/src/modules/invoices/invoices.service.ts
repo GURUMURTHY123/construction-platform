@@ -1,6 +1,12 @@
-import { levelAtLeast } from '@site/shared';
-import type { CreateInvoiceInput, ListInvoicesQuery, UpdateInvoiceInput } from '@site/shared';
-import type { AuthUser } from '../../common/context';
+import { INVOICE_STATUSES, levelAtLeast, roundMoney } from '@site/shared';
+import type {
+  CreateInvoiceInput,
+  InvoiceSummaryDto,
+  InvoiceSummaryQuery,
+  ListInvoicesQuery,
+  UpdateInvoiceInput,
+} from '@site/shared';
+import { isContractor, type AuthUser } from '../../common/context';
 import { conflict, forbidden, unprocessable } from '../../common/errors';
 import type { EventBus } from '../../common/events';
 import type { Page, PageRequest } from '../../common/pagination';
@@ -16,12 +22,21 @@ import type { InvoiceCost } from './invoice-cost';
 import { toInvoiceDto } from './invoices.mapper';
 import type { Invoice, InvoiceRepository } from './invoices.repository';
 
+/** What invoices need to know about a task (the tasks repository provides it). */
+export interface InvoiceTaskReader {
+  findById(
+    scope: TenantScope,
+    id: string,
+  ): Promise<{ id: string; projectId: string; contractorId: string | null; title: string } | null>;
+}
+
 /**
  * A contractor's invoice: DRAFT (editable) -> SUBMITTED (waiting for approval) -> APPROVED -> PAID, or
  * REJECTED (revise it and submit again). Every status change is a guarded, atomic transition.
  */
 export class InvoiceService {
   constructor(
+    private readonly tasks: InvoiceTaskReader,
     private readonly invoices: InvoiceRepository,
     private readonly assignments: AssignmentRepository,
     private readonly cost: InvoiceCost,
@@ -35,23 +50,27 @@ export class InvoiceService {
   ) {}
 
   async list(user: AuthUser, query: ListInvoicesQuery, page: PageRequest): Promise<Page<Invoice>> {
-    const conditions: object[] = [this.policy.visibilityFilter(user)];
-    if (!this.policy.isContractor(user)) {
-      const ids = await this.access.accessibleProjectIds(user);
-      if (ids !== 'ALL') conditions.push({ projectId: { $in: ids } });
-    }
-    if (query.status) conditions.push({ status: query.status });
-    if (query.projectId) conditions.push({ projectId: query.projectId });
-    if (query.contractorId) conditions.push({ contractorId: query.contractorId });
-    if (query.assignmentId) conditions.push({ assignmentId: query.assignmentId });
-    const filter = { $and: conditions.filter((c) => Object.keys(c).length > 0) };
-    return this.invoices.page(scopeOf(user), filter, page);
+    return this.invoices.page(scopeOf(user), await this.visibleFilter(user, query), page);
+  }
+
+  /** Count and amount per status, over exactly the invoices the caller could list with these filters. */
+  async summary(user: AuthUser, query: InvoiceSummaryQuery): Promise<InvoiceSummaryDto> {
+    const rows = await this.invoices.totalsByStatus(
+      scopeOf(user),
+      await this.visibleFilter(user, query),
+    );
+    const summary = Object.fromEntries(
+      INVOICE_STATUSES.map((status) => [status, { count: 0, total: 0 }]),
+    ) as InvoiceSummaryDto;
+    for (const row of rows)
+      summary[row.status] = { count: row.count, total: roundMoney(row.total) };
+    return summary;
   }
 
   async get(user: AuthUser, id: string): Promise<Invoice> {
     const invoice = await this.invoices.getOrThrow(scopeOf(user), id, 'Invoice');
     this.policy.assertVisible(user, invoice.contractorId);
-    if (!this.policy.isContractor(user)) await this.access.assertCanAccess(user, invoice.projectId);
+    if (!isContractor(user)) await this.access.assertCanAccess(user, invoice.projectId);
     return invoice;
   }
 
@@ -67,6 +86,9 @@ export class InvoiceService {
         'Invoices can only be raised on an active assignment',
       );
     }
+    const task = input.taskId
+      ? await this.taskForAssignment(scope, input.taskId, assignment)
+      : null;
     await this.reserveOrRefuse(scope, input.assignmentId, input.amount);
 
     try {
@@ -77,6 +99,8 @@ export class InvoiceService {
         contractorId,
         contractorName: assignment.contractorName,
         assignmentId: assignment.id,
+        taskId: task?.id ?? null,
+        taskTitle: task?.title ?? null,
         amount: input.amount,
         description: input.description,
         status: 'DRAFT',
@@ -114,6 +138,17 @@ export class InvoiceService {
       });
     }
 
+    // undefined: leave the link as it is; null: unlink; otherwise link to that (checked) task.
+    let linkedTask: { id: string; title: string } | null | undefined;
+    if (input.taskId === null) linkedTask = null;
+    else if (input.taskId) {
+      const assignment = await this.assignments.getOrThrow(
+        scope,
+        current.assignmentId,
+        'Assignment',
+      );
+      linkedTask = await this.taskForAssignment(scope, input.taskId, assignment);
+    }
     const newAmount = input.amount ?? current.amount;
     const revising = current.status === 'REJECTED';
     // How much more cost must be set aside: all of it when reviving a rejected invoice, else the difference.
@@ -125,6 +160,10 @@ export class InvoiceService {
       const patch: Partial<Invoice> = {
         amount: newAmount,
         description: input.description ?? current.description,
+        ...(linkedTask !== undefined && {
+          taskId: linkedTask?.id ?? null,
+          taskTitle: linkedTask?.title ?? null,
+        }),
         ...(revising
           ? { status: 'DRAFT' as const, rejectionReason: '', reservationHeld: true }
           : {}),
@@ -240,6 +279,52 @@ export class InvoiceService {
   }
 
   // ----------------------------------------------------------------- helpers
+
+  /**
+   * Who sees which invoices, plus the optional filters. One method for the list and the summary, so
+   * the totals can never include an invoice the list would hide.
+   */
+  private async visibleFilter(
+    user: AuthUser,
+    query: Pick<
+      ListInvoicesQuery,
+      'status' | 'projectId' | 'contractorId' | 'assignmentId' | 'taskId'
+    >,
+  ): Promise<object> {
+    const conditions: object[] = [this.policy.visibilityFilter(user)];
+    if (!isContractor(user)) {
+      const ids = await this.access.accessibleProjectIds(user);
+      if (ids !== 'ALL') conditions.push({ projectId: { $in: ids } });
+    }
+    if (query.status) conditions.push({ status: query.status });
+    if (query.projectId) conditions.push({ projectId: query.projectId });
+    if (query.contractorId) conditions.push({ contractorId: query.contractorId });
+    if (query.assignmentId) conditions.push({ assignmentId: query.assignmentId });
+    if (query.taskId) conditions.push({ taskId: query.taskId });
+    const active = conditions.filter((c) => Object.keys(c).length > 0);
+    // MongoDB rejects an empty `$and` in an aggregation, so "no conditions" must be an empty filter.
+    return active.length > 0 ? { $and: active } : {};
+  }
+
+  /** The task an invoice bills for must be this contractor's work, in the assignment's project. */
+  private async taskForAssignment(
+    scope: TenantScope,
+    taskId: string,
+    assignment: { projectId: string; contractorId: string },
+  ): Promise<{ id: string; title: string }> {
+    const task = await this.tasks.findById(scope, taskId);
+    if (
+      !task ||
+      task.projectId !== assignment.projectId ||
+      task.contractorId !== assignment.contractorId
+    ) {
+      throw unprocessable(
+        'TASK_NOT_IN_ASSIGNMENT',
+        'The invoice can only be for one of your tasks in this project',
+      );
+    }
+    return { id: task.id, title: task.title };
+  }
 
   private async reserveOrRefuse(scope: TenantScope, assignmentId: string, amount: number) {
     if (await this.cost.reserve(scope, assignmentId, amount)) return;

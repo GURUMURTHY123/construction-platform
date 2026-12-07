@@ -13,5 +13,6 @@ export function buildUsersRouter(controller: ReturnType<typeof createUserControl
   router.post('/', canManage, validate({ body: createUserSchema }), controller.create);
   router.get('/:id', canView, controller.get);
   router.patch('/:id', canManage, validate({ body: updateUserSchema }), controller.update);
+  router.post('/:id/setup-link', canManage, controller.newSetupLink);
   return router;
 }

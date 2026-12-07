@@ -53,13 +53,6 @@ projectSchema.index({ organizationId: 1, code: 1 }, { unique: true });
 projectSchema.index({ organizationId: 1, status: 1, expectedEndDate: 1 });
 projectSchema.index({ organizationId: 1, 'team.userId': 1 });
 projectSchema.index({ organizationId: 1, createdAt: -1 });
-projectSchema.index({ organizationId: 1, 'location.city': 1 });
-projectSchema.index({
-  organizationId: 1,
-  name: 'text',
-  description: 'text',
-  'location.city': 'text',
-});
 
 export const ProjectModel: Model<ProjectDoc> =
   (mongoose.models.Project as Model<ProjectDoc> | undefined) ??

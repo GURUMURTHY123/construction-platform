@@ -5,6 +5,7 @@ export const toMaterialRequestDto = (r: MaterialRequest): MaterialRequestDto => 
   id: r.id,
   projectId: r.projectId,
   materialId: r.materialId,
+  taskId: r.taskId ?? null,
   materialName: r.materialName,
   materialSku: r.materialSku,
   quantity: r.quantity,

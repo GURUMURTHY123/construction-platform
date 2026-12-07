@@ -16,7 +16,7 @@ const toPlain = (doc: StoredOrganization | null): Organization | null => {
 
 /** Organizations are the tenants themselves, so this repository is not tenant-scoped. */
 export class OrganizationRepository {
-  async insert(data: Pick<OrganizationDoc, 'name' | 'slug'>): Promise<Organization> {
+  async insert(data: Omit<OrganizationDoc, 'createdAt' | 'updatedAt'>): Promise<Organization> {
     const created = await OrganizationModel.create(data);
     return toPlain(created.toObject()) as Organization;
   }
@@ -42,7 +42,10 @@ export class OrganizationRepository {
     );
   }
 
-  async update(id: string, patch: Partial<Pick<OrganizationDoc, 'name' | 'status'>>) {
+  async update(
+    id: string,
+    patch: Partial<Omit<OrganizationDoc, 'slug' | 'createdAt' | 'updatedAt'>>,
+  ) {
     if (!isValidId(id)) return null;
     return toPlain(
       await OrganizationModel.findByIdAndUpdate(id, { $set: patch }, { new: true }).lean(),

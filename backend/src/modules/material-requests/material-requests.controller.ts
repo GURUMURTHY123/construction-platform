@@ -34,6 +34,28 @@ export function createMaterialRequestController(requests: MaterialRequestService
       res.status(replayed ? 200 : 201).json(toMaterialRequestDto(request));
     },
 
+    /** From a task: same answers as `create` (201, or 200 + Idempotent-Replayed). */
+    async createForTask(req: Request<{ id: string }>, res: Response) {
+      const { request, replayed } = await requests.createForTask(
+        requireUser(req),
+        req.params.id,
+        req.body,
+        readIdempotencyKey(req),
+      );
+      if (replayed) res.setHeader('Idempotent-Replayed', 'true');
+      res.status(replayed ? 200 : 201).json(toMaterialRequestDto(request));
+    },
+
+    async listForTask(req: Request<{ id: string }>, res: Response) {
+      const list = await requests.listForTask(requireUser(req), req.params.id);
+      res.json(list.map(toMaterialRequestDto));
+    },
+
+    async materialOptions(req: Request<{ id: string }>, res: Response) {
+      const { q } = validatedQuery<{ q?: string }>(req);
+      res.json(await requests.materialOptions(requireUser(req), req.params.id, q));
+    },
+
     async cancel(req: Request<{ id: string }>, res: Response) {
       res.json(toMaterialRequestDto(await requests.cancel(requireUser(req), req.params.id)));
     },

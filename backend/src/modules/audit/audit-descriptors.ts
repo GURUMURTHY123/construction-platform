@@ -57,6 +57,20 @@ export const AUDIT_DESCRIPTORS: Partial<Record<EventType, AuditDescriptor>> = {
     resourceId: (e) => p(e).id ?? null,
     summary: (e) => `Deleted task "${p(e).title}"`,
   },
+  'task.clockedIn': {
+    resourceType: 'task',
+    resourceId: (e) => p(e).taskId ?? null,
+    summary: (e) => `Clocked in on "${p(e).taskTitle}"`,
+  },
+  'task.clockedOut': {
+    resourceType: 'task',
+    resourceId: (e) => p(e).taskId ?? null,
+    summary: (e) => {
+      const s = p(e).session ?? {};
+      const who = s.forced ? `Clocked ${s.userName} out of` : 'Clocked out of';
+      return `${who} "${p(e).taskTitle}" after ${s.minutes ?? 0} min`;
+    },
+  },
   'comment.created': {
     resourceType: 'comment',
     resourceId: (e) => p(e).comment?.id ?? null,

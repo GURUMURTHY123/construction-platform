@@ -10,6 +10,8 @@ export interface InvoiceDoc {
   contractorId: string;
   contractorName: string;
   assignmentId: string;
+  taskId: string | null;
+  taskTitle: string | null;
   amount: number;
   description: string;
   status: InvoiceStatus;
@@ -35,6 +37,8 @@ const invoiceSchema = new Schema<InvoiceDoc>(
     contractorId: { type: String, required: true },
     contractorName: { type: String, required: true },
     assignmentId: { type: String, required: true },
+    taskId: { type: String, default: null },
+    taskTitle: { type: String, default: null },
     amount: { type: Number, required: true, min: 0 },
     description: { type: String, required: true },
     status: { type: String, enum: INVOICE_STATUSES, default: 'DRAFT' },
@@ -53,6 +57,7 @@ invoiceSchema.index({ organizationId: 1, status: 1, createdAt: -1 });
 invoiceSchema.index({ organizationId: 1, contractorId: 1, createdAt: -1 });
 invoiceSchema.index({ organizationId: 1, projectId: 1, status: 1 });
 invoiceSchema.index({ organizationId: 1, assignmentId: 1 });
+invoiceSchema.index({ organizationId: 1, taskId: 1 });
 
 export const InvoiceModel: Model<InvoiceDoc> =
   (mongoose.models.Invoice as Model<InvoiceDoc> | undefined) ??

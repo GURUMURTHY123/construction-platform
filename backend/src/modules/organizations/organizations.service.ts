@@ -2,9 +2,7 @@ import type { CreateOrganizationInput, UpdateOrganizationInput } from '@site/sha
 import { conflict, notFound } from '../../common/errors';
 import type { Page, PageRequest } from '../../common/pagination';
 import type { PasswordHasher } from '../../common/ports';
-import { RoleModel } from '../roles/roles.schema';
 import type { RoleService } from '../roles/roles.service';
-import { UserModel } from '../users/users.schema';
 import type { UserRepository } from '../users/users.repository';
 import type { Organization, OrganizationRepository } from './organizations.repository';
 
@@ -38,7 +36,15 @@ export class OrganizationService {
     }
     let organization: Organization;
     try {
-      organization = await this.organizations.insert({ name: input.name, slug: input.slug });
+      organization = await this.organizations.insert({
+        name: input.name,
+        slug: input.slug,
+        industry: input.industry,
+        headquarters: input.headquarters,
+        country: input.country,
+        address: input.address,
+        status: input.status,
+      });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) {
         throw conflict('SLUG_TAKEN', 'An organization with this slug already exists');
@@ -60,8 +66,8 @@ export class OrganizationService {
       return { organization, adminId: admin.id };
     } catch (error) {
       await Promise.all([
-        RoleModel.deleteMany({ organizationId: organization.id }),
-        UserModel.deleteMany({ organizationId: organization.id }),
+        this.roles.deleteForOrganization(scope),
+        this.users.deleteForOrganization(scope),
       ]);
       await this.organizations.delete(organization.id);
       if ((error as { code?: number }).code === 11000) {

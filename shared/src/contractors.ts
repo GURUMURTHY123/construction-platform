@@ -8,19 +8,32 @@ export type ContractorStatus = (typeof CONTRACTOR_STATUSES)[number];
 export const ASSIGNMENT_STATUSES = ['ACTIVE', 'COMPLETED', 'CANCELLED'] as const;
 export type AssignmentStatus = (typeof ASSIGNMENT_STATUSES)[number];
 
-export const createContractorSchema = z
-  .object({
+const phoneSchema = z
+  .string()
+  .trim()
+  .min(6)
+  .max(20)
+  .regex(/^[0-9+()\- ]+$/, 'Digits, spaces and + ( ) - only');
+
+/**
+ * The profile details of a contractor. Company is optional (an organization's own in-house crew has no
+ * separate company); a phone number is required, because site work needs a way to reach them.
+ */
+export const contractorDetailsSchema = z.object({
+  trade: z.string().trim().min(2).max(60),
+  company: z.string().trim().max(120).default(''),
+  phone: phoneSchema,
+});
+
+export type ContractorDetails = z.infer<typeof contractorDetailsSchema>;
+
+export const createContractorSchema = contractorDetailsSchema
+  .extend({
     name: z.string().trim().min(2).max(100),
-    company: z.string().trim().min(2).max(120),
-    trade: z.string().trim().min(2).max(60),
     email: z.string().trim().toLowerCase().email().max(254),
-    phone: z
-      .string()
-      .trim()
-      .min(6)
-      .max(20)
-      .regex(/^[0-9+()\- ]+$/, 'Digits, spaces and + ( ) - only'),
-    /** When given, a contractor login is created with this password (the email is the username). */
+    /** Also create a login for the contractor (their email is the username). */
+    createLogin: z.boolean().optional(),
+    /** The login's password. Left out with `createLogin`, the API returns a one-time setup link instead. */
     loginPassword: passwordSchema.optional(),
   })
   .strict();
@@ -30,20 +43,18 @@ export const updateContractorSchema = z
   .object({
     version: z.number().int().min(0),
     name: z.string().trim().min(2).max(100).optional(),
-    company: z.string().trim().min(2).max(120).optional(),
+    company: z.string().trim().max(120).optional(),
     trade: z.string().trim().min(2).max(60).optional(),
-    phone: z
-      .string()
-      .trim()
-      .min(6)
-      .max(20)
-      .regex(/^[0-9+()\- ]+$/)
-      .optional(),
+    phone: phoneSchema.optional(),
     status: z.enum(CONTRACTOR_STATUSES).optional(),
   })
   .strict()
   .refine((v) => Object.keys(v).length > 1, 'Nothing to update');
 export type UpdateContractorInput = z.infer<typeof updateContractorSchema>;
+
+/** Gives an existing contractor a login. Without a password the API returns a one-time setup link. */
+export const giveContractorLoginSchema = z.object({ password: passwordSchema.optional() }).strict();
+export type GiveContractorLoginInput = z.infer<typeof giveContractorLoginSchema>;
 
 export const listContractorsQuerySchema = paginationQuerySchema.extend({
   status: z.enum(CONTRACTOR_STATUSES).optional(),
@@ -105,6 +116,12 @@ export interface ContractorDto {
   version: number;
   createdAt: string;
 }
+
+/**
+ * What creating an account returns. `setupToken` is set when no password was chosen: the person opens
+ * `/setup-password?token=…` (valid 7 days, works once) and picks their own password.
+ */
+export type ContractorCreatedDto = ContractorDto & { setupToken: string | null };
 
 export interface AssignmentDto {
   id: string;

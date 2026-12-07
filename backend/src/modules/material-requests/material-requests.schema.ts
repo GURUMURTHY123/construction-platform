@@ -6,6 +6,7 @@ import type { MaterialRequestStatus } from '@site/shared';
 export interface MaterialRequestDoc {
   organizationId: string;
   projectId: string;
+  taskId: string | null;
   materialId: string;
   /** Copied at request time so the inbox can show them without extra lookups. */
   materialName: string;
@@ -28,6 +29,7 @@ const materialRequestSchema = new Schema<MaterialRequestDoc>(
   {
     organizationId: { type: String, required: true },
     projectId: { type: String, required: true },
+    taskId: { type: String, default: null },
     materialId: { type: String, required: true },
     materialName: { type: String, required: true },
     materialSku: { type: String, required: true },
@@ -48,6 +50,7 @@ materialRequestSchema.index({ organizationId: 1, status: 1, createdAt: -1 });
 materialRequestSchema.index({ organizationId: 1, projectId: 1, createdAt: -1 });
 materialRequestSchema.index({ organizationId: 1, requestedBy: 1, createdAt: -1 });
 materialRequestSchema.index({ organizationId: 1, materialId: 1 });
+materialRequestSchema.index({ organizationId: 1, taskId: 1, createdAt: -1 });
 // A retried request (same key) cannot create a second row: the database refuses the duplicate.
 materialRequestSchema.index(
   { organizationId: 1, idempotencyKey: 1 },

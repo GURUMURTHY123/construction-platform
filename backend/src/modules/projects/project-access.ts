@@ -31,8 +31,7 @@ export class DbProjectAccess implements ProjectAccess {
     if (user.contractorId)
       return this.assignments.projectIdsForContractor(scope, user.contractorId);
     if (user.roleKey === 'CONTRACTOR') return [];
-    const rows = await this.projects.findMany(scope, { 'team.userId': user.id });
-    return rows.map((p) => p.id);
+    return this.projects.findTeamProjectIds(scope, user.id);
   }
 
   async assertCanAccess(user: AuthUser, projectId: string): Promise<void> {

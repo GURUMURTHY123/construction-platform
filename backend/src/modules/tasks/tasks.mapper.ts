@@ -1,7 +1,7 @@
 import type { CommentDto, TaskDto } from '@site/shared';
 import type { Comment, Task } from './tasks.repository';
 
-export type TaskView = Task & { blockedBy: string[] };
+export type TaskView = Task & { blockedBy: string[]; clockedInUserIds: string[] };
 
 export const toTaskDto = (t: TaskView): TaskDto => ({
   id: t.id,
@@ -17,6 +17,7 @@ export const toTaskDto = (t: TaskView): TaskDto => ({
   contractorId: t.contractorId,
   dependsOn: t.dependsOn,
   blockedBy: t.blockedBy,
+  clockedInUserIds: t.clockedInUserIds,
   completedAt: t.completedAt ? t.completedAt.toISOString() : null,
   version: t.version,
   createdAt: t.createdAt.toISOString(),

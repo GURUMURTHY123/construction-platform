@@ -56,3 +56,12 @@ export interface ProjectBudgetDto {
   overBudget: boolean;
   byCategory: Record<ExpenseCategory, number>;
 }
+
+export interface BudgetSummaryDto {
+  totalBudget: number;
+  totalSpent: number;
+  remaining: number;
+  usedPercent: number;
+  overBudgetCount: number;
+  projectCount: number;
+}

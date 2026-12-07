@@ -15,6 +15,15 @@ export class ProjectRepository extends TenantRepository<ProjectDoc> {
   constructor() {
     super(ProjectModel);
   }
+
+  /** IDs only for authorization lookups; avoids loading project descriptions, teams and budgets. */
+  async findTeamProjectIds(scope: TenantScope, userId: string): Promise<string[]> {
+    const rows = await this.model
+      .find(this.scoped(scope, { 'team.userId': userId }))
+      .select('_id')
+      .lean<{ _id: unknown }[]>();
+    return rows.map((row) => String(row._id));
+  }
 }
 
 export class PhaseRepository extends TenantRepository<PhaseDoc> {

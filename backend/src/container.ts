@@ -6,6 +6,7 @@ import { AccessTokenService } from './modules/auth/access-token-service';
 import { BcryptHasher } from './modules/auth/bcrypt-hasher';
 import { InMemoryEventBus } from './common/in-memory-event-bus';
 import { createAuthController } from './modules/auth/auth.controller';
+import { PasswordSetup } from './modules/auth/password-setup';
 import { ApproverResolver } from './modules/approvals/approver-resolver';
 import { ApprovalEngine } from './modules/approvals/approval-engine';
 import { ApprovalHandlerRegistry } from './modules/approvals/approval-handler';
@@ -89,6 +90,9 @@ import { TaskPolicy } from './modules/tasks/task-policy';
 import { createTaskController } from './modules/tasks/tasks.controller';
 import { CommentRepository, TaskRepository } from './modules/tasks/tasks.repository';
 import { TaskService } from './modules/tasks/tasks.service';
+import { createWorkSessionController } from './modules/tasks/work-sessions.controller';
+import { WorkSessionRepository } from './modules/tasks/work-sessions.repository';
+import { WorkSessionService } from './modules/tasks/work-sessions.service';
 import { createOrganizationController } from './modules/organizations/organizations.controller';
 import { OrganizationRepository } from './modules/organizations/organizations.repository';
 import { OrganizationService } from './modules/organizations/organizations.service';
@@ -101,6 +105,9 @@ import { PermissionResolver } from './modules/auth/permission-resolver';
 import { RefreshTokenStore } from './modules/auth/refresh-token-store';
 import { RoleRepository } from './modules/roles/roles.repository';
 import { UserRepository } from './modules/users/users.repository';
+import { PlatformStatsRepository } from './modules/platform/platform-stats.repository';
+import { PlatformService } from './modules/platform/platform.service';
+import { createPlatformController } from './modules/platform/platform.controller';
 
 export interface ContainerOverrides {
   storage?: StoragePort;
@@ -133,6 +140,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   const assignmentLookup = overrides.assignments ?? new AssignmentLookup(assignmentRepository);
   const projectAccess = new DbProjectAccess(projects, assignmentLookup);
   const taskRepository = new TaskRepository();
+  const workSessionRepository = new WorkSessionRepository();
   const commentRepository = new CommentRepository();
   const auditRepository = new AuditRepository();
   const notificationRepository = new NotificationRepository();
@@ -148,7 +156,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   const permissionResolver = new PermissionResolver(roles);
   const roleService = new RoleService(roles, users);
   const organizationService = new OrganizationService(organizations, roleService, users, hasher);
-  const userService = new UserService(users, roles, hasher);
+  const passwordSetup = new PasswordSetup(users, hasher, clock);
   const projectService = new ProjectService(
     projects,
     users,
@@ -166,6 +174,14 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     projectAccess,
     assignmentLookup,
     new TaskPolicy(),
+    bus,
+    clock,
+    workSessionRepository,
+  );
+  const workSessionService = new WorkSessionService(
+    workSessionRepository,
+    taskService,
+    projects,
     bus,
     clock,
   );
@@ -204,6 +220,8 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   );
   const approvalService = new ApprovalService(approvalRepository, projectAccess, workflowProvider);
   const materialRequestService = new MaterialRequestService(
+    // The tasks module answers "may this user see this task?" (contractors: only their own).
+    { getVisibleTask: (user, taskId) => taskService.get(user, taskId) },
     materialRequestRepository,
     materialRepository,
     projects,
@@ -220,9 +238,12 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     users,
     roles,
     hasher,
+    passwordSetup,
     contractorPolicy,
     bus,
   );
+  // Created after the contractors module: a Contractor-role user gets their profile through it.
+  const userService = new UserService(users, roles, hasher, passwordSetup, contractorService);
   const assignmentService = new AssignmentService(
     assignmentRepository,
     contractorRepository,
@@ -235,6 +256,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
   const invoiceCost = new InvoiceCost(assignmentRepository, invoiceRepository);
   handlerRegistry.register(new InvoiceApprovalHandler(invoiceRepository, invoiceCost, bus));
   const invoiceService = new InvoiceService(
+    taskRepository,
     invoiceRepository,
     assignmentRepository,
     invoiceCost,
@@ -295,6 +317,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
     refreshTokens,
     organizationService,
   );
+  const platformService = new PlatformService(new PlatformStatsRepository());
 
   return {
     env,
@@ -310,6 +333,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       phases,
       milestones,
       tasks: taskRepository,
+      workSessions: workSessionRepository,
       comments: commentRepository,
       audit: auditRepository,
       notifications: notificationRepository,
@@ -349,14 +373,16 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       notifications: notificationService,
       deadlineScanner,
       projectAccess,
+      milestoneCompletion: milestoneCompletionService,
     },
     infrastructure: { accessTokens, refreshTokens, gateway },
     controllers: {
-      auth: createAuthController(authService),
+      auth: createAuthController(authService, passwordSetup),
       organizations: createOrganizationController(organizationService),
       roles: createRoleController(roleService),
       users: createUserController(userService),
       projects: createProjectController(projectService, planService, milestoneCompletionService),
+      workSessions: createWorkSessionController(workSessionService),
       tasks: createTaskController(taskService, commentService),
       audit: createAuditController(auditService),
       materials: createMaterialController(materialService),
@@ -368,6 +394,7 @@ export function buildContainer(env: Env, overrides: ContainerOverrides = {}) {
       dashboard: createDashboardController(dashboardService),
       documents: createDocumentController(documentService),
       notifications: createNotificationController(notificationService),
+      platform: createPlatformController(platformService),
     },
   };
 }

@@ -1,9 +1,16 @@
 import type { Request, Response } from 'express';
 import { requireUser } from '../../common/context';
 import type { AuthService } from './auth.service';
+import type { PasswordSetup } from './password-setup';
 
-export function createAuthController(auth: AuthService) {
+export function createAuthController(auth: AuthService, passwordSetup: PasswordSetup) {
   return {
+    /** Public: the token in the link is the proof of identity. */
+    async setupPassword(req: Request, res: Response) {
+      await passwordSetup.complete(req.body.token, req.body.password);
+      res.status(204).end();
+    },
+
     async login(req: Request, res: Response) {
       const { email, password } = req.body;
       res.json(await auth.login(email, password));

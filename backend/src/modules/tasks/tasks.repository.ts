@@ -57,6 +57,18 @@ export class TaskRepository extends TenantRepository<TaskDoc> {
       })),
     );
   }
+
+  async findDependencyStatuses(
+    scope: TenantScope,
+    ids: string[],
+  ): Promise<Array<{ id: string; status: Task['status'] }>> {
+    if (ids.length === 0) return [];
+    const rows = await this.model
+      .find(this.scoped(scope, { _id: { $in: ids } }))
+      .select('_id status')
+      .lean<{ _id: unknown; status: Task['status'] }[]>();
+    return rows.map((row) => ({ id: String(row._id), status: row.status }));
+  }
 }
 
 export class CommentRepository extends TenantRepository<CommentDoc> {

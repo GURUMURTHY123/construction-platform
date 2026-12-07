@@ -55,7 +55,8 @@ const contractorSchema = new Schema<ContractorDoc>(
   {
     organizationId: { type: String, required: true },
     name: { type: String, required: true, trim: true },
-    company: { type: String, required: true, trim: true },
+    // Optional: an organization's own in-house crew has no separate company.
+    company: { type: String, default: '', trim: true },
     trade: { type: String, required: true, trim: true },
     email: { type: String, required: true, lowercase: true, trim: true },
     phone: { type: String, required: true },
@@ -68,8 +69,6 @@ const contractorSchema = new Schema<ContractorDoc>(
 );
 contractorSchema.index({ organizationId: 1, email: 1 }, { unique: true });
 contractorSchema.index({ organizationId: 1, status: 1, name: 1 });
-contractorSchema.index({ organizationId: 1, trade: 1 });
-contractorSchema.index({ organizationId: 1, name: 'text', company: 'text', trade: 'text' });
 
 const assignmentSchema = new Schema<AssignmentDoc>(
   {

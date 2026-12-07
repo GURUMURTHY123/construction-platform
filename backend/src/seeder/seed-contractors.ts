@@ -17,7 +17,7 @@ export async function seedContractors(
 
   for (const [index, seed] of organization.seed.contractors.entries()) {
     const email = seed.hasLogin ? loginEmails[index]! : seed.email!;
-    const created = await contractors.create(organization.admin, {
+    const { contractor: created } = await contractors.create(organization.admin, {
       name: seed.name,
       company: seed.company,
       trade: seed.trade,

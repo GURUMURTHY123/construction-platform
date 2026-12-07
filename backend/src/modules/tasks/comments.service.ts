@@ -1,4 +1,4 @@
-import type { AuthUser } from '../../common/context';
+import { isContractor, type AuthUser } from '../../common/context';
 import type { EventBus } from '../../common/events';
 import type { Page, PageRequest } from '../../common/pagination';
 import { scopeOf } from '../../common/tenancy';
@@ -44,6 +44,8 @@ export class CommentService {
         taskTitle: task.title,
         assigneeId: task.assigneeId,
         contractorId: task.contractorId,
+        // A contractor's comment is often a request (e.g. a material that is not in the catalog).
+        byContractor: isContractor(user),
         clientMutationId: meta.clientMutationId,
       },
     });

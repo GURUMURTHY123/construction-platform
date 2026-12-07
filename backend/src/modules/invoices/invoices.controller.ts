@@ -1,4 +1,4 @@
-import type { ListInvoicesQuery } from '@site/shared';
+import type { InvoiceSummaryQuery, ListInvoicesQuery } from '@site/shared';
 import type { Request, Response } from 'express';
 import { requireUser } from '../../common/context';
 import { toPageRequest } from '../../common/pagination';
@@ -16,6 +16,10 @@ export function createInvoiceController(invoices: InvoiceService) {
         toPageRequest(query, ['createdAt', 'amount', 'number'], 'createdAt:desc'),
       );
       res.json({ ...page, data: page.data.map(toInvoiceDto) });
+    },
+
+    async summary(req: Request, res: Response) {
+      res.json(await invoices.summary(requireUser(req), validatedQuery<InvoiceSummaryQuery>(req)));
     },
 
     async get(req: Request<{ id: string }>, res: Response) {

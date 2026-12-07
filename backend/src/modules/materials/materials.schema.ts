@@ -58,7 +58,6 @@ materialSchema.index({ organizationId: 1, sku: 1 }, { unique: true });
 materialSchema.index({ organizationId: 1, name: 1 });
 materialSchema.index({ organizationId: 1, supplier: 1 });
 materialSchema.index({ organizationId: 1, createdAt: -1 });
-materialSchema.index({ organizationId: 1, name: 'text', sku: 'text', supplier: 'text' });
 
 const movementSchema = new Schema<StockMovementDoc>(
   {

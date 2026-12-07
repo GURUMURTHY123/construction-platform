@@ -1,4 +1,4 @@
-import type { AuthUser } from '../../common/context';
+import { isContractor, type AuthUser } from '../../common/context';
 import { conflict, forbidden, unprocessable } from '../../common/errors';
 import type { EventBus } from '../../common/events';
 import { scopeOf } from '../../common/tenancy';
@@ -21,7 +21,7 @@ export class MilestoneCompletionService {
   ) {}
 
   async requestCompletion(user: AuthUser, milestoneId: string): Promise<Milestone> {
-    if (user.contractorId || user.roleKey === 'CONTRACTOR') {
+    if (isContractor(user)) {
       throw forbidden('Contractors cannot request milestone completion');
     }
     const scope = scopeOf(user);

@@ -93,6 +93,8 @@ export interface TaskDto {
   dependsOn: string[];
   /** Prerequisites that are not DONE yet (so the card shows a lock). */
   blockedBy: string[];
+  /** People clocked in on this task right now (the card shows who is working on it). */
+  clockedInUserIds: string[];
   completedAt: string | null;
   version: number;
   createdAt: string;
@@ -114,4 +116,35 @@ export interface ProjectMemberDto {
   name: string;
   roleKey: string;
   projectRole: 'MANAGER' | 'ENGINEER';
+}
+
+// ---- clock-in / clock-out
+
+/** Optional note when clocking out ("waiting for concrete delivery"); a manager's reason when forcing. */
+export const clockOutSchema = z.object({ note: z.string().trim().max(500).default('') }).strict();
+export type ClockOutInput = z.infer<typeof clockOutSchema>;
+
+/** One stretch of work on a task by one person, from clock-in to clock-out. */
+export interface WorkSessionDto {
+  id: string;
+  taskId: string;
+  /** Kept with the session for display ("You are clocked in on …"). */
+  taskTitle: string;
+  projectId: string;
+  userId: string;
+  userName: string;
+  startedAt: string;
+  /** null while the person is still clocked in. */
+  endedAt: string | null;
+  /** Whole minutes worked; null while running. */
+  minutes: number | null;
+  note: string;
+  /** True when a manager clocked the person out (for example they forgot). */
+  forced: boolean;
+}
+
+/** A task's time log: every session plus the total of the finished ones. */
+export interface TaskWorkLogDto {
+  sessions: WorkSessionDto[];
+  totalMinutes: number;
 }

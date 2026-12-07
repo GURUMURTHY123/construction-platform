@@ -8,6 +8,8 @@ export const toInvoiceDto = (i: Invoice): InvoiceDto => ({
   contractorId: i.contractorId,
   contractorName: i.contractorName,
   assignmentId: i.assignmentId,
+  taskId: i.taskId ?? null,
+  taskTitle: i.taskTitle ?? null,
   amount: i.amount,
   description: i.description,
   status: i.status,

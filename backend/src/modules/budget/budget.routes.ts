@@ -14,6 +14,7 @@ export function buildBudgetRouter(controller: BudgetController): Router {
   const router = Router();
   router.get('/projects', canView, validate({ query: budgetQuerySchema }), controller.overview);
   router.get('/projects/:id', canView, controller.forProject);
+  router.get('/summary', canView, controller.summary);
   return router;
 }
 

@@ -10,5 +10,6 @@ export const toUserDto = (u: User): UserDto => ({
   roleKey: u.roleKey,
   isActive: u.isActive,
   contractorId: u.contractorId,
+  passwordSet: u.passwordHash !== null,
   createdAt: u.createdAt.toISOString(),
 });

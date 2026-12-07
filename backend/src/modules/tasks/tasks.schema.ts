@@ -59,8 +59,6 @@ taskSchema.index({ organizationId: 1, contractorId: 1 });
 taskSchema.index({ organizationId: 1, dueDate: 1 });
 taskSchema.index({ organizationId: 1, projectId: 1, dueDate: 1 });
 taskSchema.index({ organizationId: 1, milestoneId: 1 });
-taskSchema.index({ organizationId: 1, dependsOn: 1 });
-taskSchema.index({ organizationId: 1, title: 'text', description: 'text' });
 
 const commentSchema = new Schema<CommentDoc>(
   {

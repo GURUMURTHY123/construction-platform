@@ -1,22 +1,43 @@
-import type { CreateUserInput, ListUsersQuery, UpdateUserInput } from '@site/shared';
+import type {
+  ContractorDetails,
+  CreateUserInput,
+  ListUsersQuery,
+  UpdateUserInput,
+} from '@site/shared';
 import type { AuthUser } from '../../common/context';
 import { conflict, notFound, unprocessable } from '../../common/errors';
 import type { Page, PageRequest } from '../../common/pagination';
 import type { PasswordHasher } from '../../common/ports';
-import { textFilter } from '../../common/search';
-import type { TenantScope } from '../../common/tenancy';
+import { containsFilter } from '../../common/search';
+import { scopeOf, type TenantScope } from '../../common/tenancy';
+import type { PasswordSetup } from '../auth/password-setup';
 import type { RoleRepository } from '../roles/roles.repository';
 import type { User, UserRepository } from './users.repository';
+
+/**
+ * What the users module needs from the contractors module: create a contractor profile together with
+ * its linked login. An interface, so the users module does not depend on the contractors module.
+ */
+export interface ContractorAccounts {
+  createWithLogin(
+    actor: AuthUser,
+    input: ContractorDetails & { name: string; email: string; password?: string },
+  ): Promise<{ userId: string; setupToken: string | null }>;
+}
 
 export class UserService {
   constructor(
     private readonly users: UserRepository,
     private readonly roles: RoleRepository,
     private readonly hasher: PasswordHasher,
+    private readonly passwordSetup: PasswordSetup,
+    private readonly contractorAccounts: ContractorAccounts,
   ) {}
 
   list(scope: TenantScope, query: ListUsersQuery, page: PageRequest): Promise<Page<User>> {
-    const filter: Record<string, unknown> = { ...textFilter(query.q) };
+    const filter: Record<string, unknown> = {
+      ...containsFilter(query.q, ['name', 'email']),
+    };
     if (query.roleKey) filter.roleKey = query.roleKey;
     if (query.isActive) filter.isActive = query.isActive === 'true';
     return this.users.page(scope, filter, page);
@@ -26,16 +47,42 @@ export class UserService {
     return this.users.getOrThrow(scope, id, 'User');
   }
 
-  async create(scope: TenantScope, input: CreateUserInput): Promise<User> {
+  /**
+   * Creates a user. Without a password, a one-time setup link is returned instead so the person picks
+   * their own. A Contractor-role user is created through the contractors module, so their contractor
+   * profile is created and linked at the same time (they then appear in the Contractors tab too).
+   */
+  async create(
+    actor: AuthUser,
+    input: CreateUserInput,
+  ): Promise<{ user: User; setupToken: string | null }> {
+    const scope = scopeOf(actor);
     const role = await this.requireAssignableRole(scope, input.roleId);
     if (await this.users.findByEmailForAuth(input.email)) {
       throw conflict('EMAIL_TAKEN', 'A user with this email already exists');
     }
+
+    if (role.key === 'CONTRACTOR') {
+      if (!input.contractor) {
+        throw unprocessable('CONTRACTOR_DETAILS_REQUIRED', 'Give the contractor a trade', {
+          field: 'contractor.trade',
+        });
+      }
+      const created = await this.contractorAccounts.createWithLogin(actor, {
+        ...input.contractor,
+        name: input.name,
+        email: input.email,
+        password: input.password,
+      });
+      return { user: await this.get(scope, created.userId), setupToken: created.setupToken };
+    }
+
+    let user: User;
     try {
-      return await this.users.insert(scope, {
+      user = await this.users.insert(scope, {
         email: input.email,
         name: input.name,
-        passwordHash: await this.hasher.hash(input.password),
+        passwordHash: input.password ? await this.hasher.hash(input.password) : null,
         roleId: role.id,
         roleKey: role.key,
         contractorId: null,
@@ -48,6 +95,17 @@ export class UserService {
       }
       throw error;
     }
+    const setupToken = input.password ? null : await this.passwordSetup.issue(scope, user.id);
+    return { user, setupToken };
+  }
+
+  /** A fresh one-time setup link (the earlier one stops working). Also works as an admin password reset. */
+  async newSetupLink(scope: TenantScope, id: string): Promise<string> {
+    const user = await this.get(scope, id);
+    if (!user.isActive) {
+      throw unprocessable('USER_INACTIVE', 'Reactivate the user before sending a setup link');
+    }
+    return this.passwordSetup.issue(scope, id);
   }
 
   async update(
@@ -85,6 +143,14 @@ export class UserService {
     }
     if (changesRole) {
       const role = await this.requireAssignableRole(scope, input.roleId!);
+      // A contractor login is tied to its contractor profile, so it cannot become staff, and a staff
+      // account cannot become a contractor without a profile.
+      if ((role.key === 'CONTRACTOR') !== (target.roleKey === 'CONTRACTOR')) {
+        throw unprocessable(
+          'CONTRACTOR_ROLE_FIXED',
+          'Contractor logins are created and managed from the Contractors tab',
+        );
+      }
       patch.roleId = role.id;
       patch.roleKey = role.key;
     }

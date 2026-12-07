@@ -12,7 +12,7 @@ import { conflict, unprocessable } from '../../common/errors';
 import type { EventBus } from '../../common/events';
 import type { Page, PageRequest } from '../../common/pagination';
 import type { SequenceGenerator } from '../../common/ports';
-import { textFilter } from '../../common/search';
+import { containsFilter, escapeRegex } from '../../common/search';
 import { scopeOf } from '../../common/tenancy';
 import type { TenantScope } from '../../common/tenancy';
 import type { UserRepository } from '../users/users.repository';
@@ -43,10 +43,18 @@ export class ProjectService {
   async list(user: AuthUser, query: ListProjectsQuery, page: PageRequest): Promise<Page<Project>> {
     const scope = scopeOf(user);
     const ids = await this.access.accessibleProjectIds(user);
-    const filter: Record<string, unknown> = { ...textFilter(query.q) };
+    const filter: Record<string, unknown> = {
+      ...containsFilter(query.q, [
+        'name',
+        'code',
+        'description',
+        'location.city',
+        'location.address',
+      ]),
+    };
     if (ids !== 'ALL') filter._id = { $in: ids };
     if (query.status) filter.status = query.status;
-    if (query.city) filter['location.city'] = query.city;
+    if (query.city) filter['location.city'] = { $regex: escapeRegex(query.city), $options: 'i' };
     return this.projects.page(scope, filter, page);
   }
 
